@@ -5,6 +5,7 @@ import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { PageContent } from '@/components/page-content';
 import { ConversationAiSettings } from '@/components/conversations/conversation-ai-settings';
 import { TrustedLocalSettings } from '@/components/execution/trusted-local-settings';
+import { ProviderUsage } from '@/components/settings/provider-usage';
 import { AccentThemeSelector } from '@/components/settings/accent-theme-selector';
 import { DatabaseNotReady } from '@/components/projects/database-not-ready';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -178,6 +179,7 @@ const SettingsPage = async () => {
       </section>
 
       <AppearanceCard />
+      <ProviderUsage />
 
       {result.ok ? (
         <>

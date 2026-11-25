@@ -752,3 +752,77 @@ Chat stays separate from task execution: a conversation can never queue, start, 
   ordinary chat editing or deletion of conversations/proposals/tasks is implemented. Prior backlog
   for safe permanent deletion of those resources and optional worktree-change transfer remains
   deferred. No commit or push was made.
+
+**C5.2a — Conversation observability foundation (2026-11-19):**
+
+- Selected after the C5-00 audit: existing fresh CLI processes and application source pipeline
+  remain. Per-attempt, per-invocation telemetry stores provider counts, reported models and
+  observed Claude compaction alongside exact application sizes and budgets, without prompt text.
+- Additive migration 0016 adds nullable telemetry_json. Historical/invalid telemetry is
+  unavailable. Retry starts fresh measurements; Stop/restart preserve observations received.
+- Context Details preserves existing conversation geometry. Token consumption, application
+  character budgets and model-window metadata are distinct; occupancy stays unavailable.
+- Existing examples in adapter tests are synthetic/documentation-derived, not authenticated
+  captures. No account/session files were read and no authenticated provider was invoked.
+  Native sessions, agentic tools and explicit file references remain outside this milestone.
+- Older committed-only source and unconditional note-exclusion descriptions above are historical:
+  C4.1/C4.2 and UI-04D govern current working-tree access and explicit note sharing.
+- Validation: Node.js 24.22.2 lint, typecheck and format:check passed; the complete suite
+  passed 891 tests, followed by 29 affected API/UI tests including the newly added historical
+  telemetry/project-isolation check. Default pnpm build failed inside and outside the sandbox
+  with the previously recorded Turbopack CSS-worker port-binding error. Webpack web production
+  build and the worker build passed. tsx suite runners needed outside-sandbox IPC sockets.
+- Production headless Chrome QA passed 1440/768/360px in all four accent themes (12 combinations),
+  keyboard disclosure, selection/answer totals, Stop and earlier-Retry-attempt details, historical
+  unknowns, observed Claude compaction/per-model metadata, tabs/draft/disclosure retention and
+  local reading/header stability without horizontal overflow. Desktop and all four narrow-theme
+  screenshots were inspected. It used eight fake CLI invocations and disposable SQLite/Git
+  fixtures; no runtime exceptions, task runs, workspaces, worker commands or publications resulted.
+  Initial QA driver issues (DOM readiness serialization, keyboard focus and a partial accessible
+  name selector) were corrected without application changes.
+- Apply migration 0016 explicitly before running this version. The operator database was not
+  migrated. Real authenticated CLI formats/availability and Safari/touch/zoom remain manual
+  acceptance items. No commit or push was made.
+
+
+**C5.2c — Provider account usage and diagnostics UX (2026-11-25):**
+
+- Built on the uncommitted C5.2a foundation without altering its migration, persistence or worker
+  pipeline. C5.2b's earlier audit supplied useful findings but no reproducible full Claude command
+  or retained fixture. C5.2c independently reproduced both mechanisms with existing local logins.
+- Codex 0.166.0: `app-server --stdio` → initialize → initialized → account/rateLimits/read succeeds.
+  Execution ignore-config/rules flags were rejected by App Server and were removed only from this
+  usage adapter. The quota projection excludes account IDs/identities. Account activity is deferred.
+- Claude 2.1.317: the restricted/safe/no-tools/strict-MCP/no-persistence headless launch succeeds
+  after omitting `--disable-slash-commands`, which blocks `/usage`. The exact invocation and
+  sanitized native quota fixtures are retained in agents/tests/fixtures/account-usage. A completed
+  independent probe reported local_command=usage, duration_api_ms=0 and total_cost_usd=0; the
+  structured report contained session/weekly_all rows and optional extra_usage. No model turn was
+  requested. Ordinary conversation launch restrictions are unchanged; unknown Claude versions fail
+  closed before `/usage` pending another explicit compatibility validation.
+- New account-only API requires loopback/same-origin content-read guards, no project/source consent
+  or database. Results use a two-provider, coalescing five-minute memory cache, including failures.
+  Refresh is explicit; stale results retain original successful timestamps; no background polling,
+  automatic login flow, zero-after-reset inference, API key or billing action was added.
+- Settings uses existing page geometry and Nebula Graphite controls. Percentages are used, reset
+  dates are browser-local, missing values unknown and extra spend explicitly minor currency units.
+  Conversation Settings now holds one collapsed diagnostics control with every attempt; repeated
+  message panels are removed. Full telemetry/history remain; occupancy is unavailable without a
+  percentage. Native provider sessions/populated context remain the next C5.2d feasibility work.
+- Final Node.js 24.22.2 validation: pnpm lint, pnpm typecheck, pnpm format:check and pnpm test
+  passed (909 tests). A final focused 10-test adapter run passed after completion cleanup was
+  hardened to close inherited pipes within 250ms. The default pnpm build failed inside and outside
+  the sandbox with the known Turbopack CSS-worker port-binding error; it did not pass. The final
+  Webpack production web build and separate worker build passed.
+- Final production headless Chrome QA passed 1440/768/360px across all four accents (12
+  combinations), per-provider Refresh, no background polling, unknown resets/credits, stale and
+  unavailable responses, all 12 seeded historical attempts, collapsed chat diagnostics and local
+  header/scroll stability. Desktop, narrow-theme and stale/unavailable screenshots were inspected.
+  Usage API calls were intercepted for reproducible UI states; the independent authenticated
+  adapter probes above validate real CLI integration. The browser used disposable SQLite metadata,
+  no worker and no real repository. No runtime exceptions or task execution/publication resulted.
+- Manual acceptance remains: compare live Settings quota rows with each provider CLI, force stale
+  failure/missing-login cases in a disposable environment, inspect real telemetry/Retry/history via
+  conversation Settings, and repeat Safari/touch/virtual-keyboard/zoom/short-window checks. Existing
+  migration 0016 is still required for C5.2a; C5.2c adds no migration. The operator database was not
+  migrated. No commit or push was made.

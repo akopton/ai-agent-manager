@@ -199,6 +199,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@ai-agent-manager/agents':
+        specifier: workspace:*
+        version: link:../../packages/agents
       '@ai-agent-manager/core':
         specifier: workspace:*
         version: link:../../packages/core

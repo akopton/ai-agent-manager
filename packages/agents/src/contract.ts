@@ -4,6 +4,7 @@ import type {
   ExecutableIdentity,
   ExecutionSecurityMode,
   RuntimeSecurityProfile,
+  ProviderTelemetry,
 } from '@ai-agent-manager/core';
 
 /**
@@ -169,7 +170,12 @@ export type AgentOutputEvent =
       /** Short, truncated description (Codex command or file paths). Never tool input payloads. */
       detail?: string;
     }
-  | { type: 'metadata'; sessionId?: string; reportedModelId?: string }
+  | {
+      type: 'metadata';
+      sessionId?: string;
+      reportedModelId?: string;
+      telemetry?: ProviderTelemetry;
+    }
   /** A provider message that is not necessarily fatal (for example a Codex reconnect notice). */
   | { type: 'provider_notice'; message: string }
   | { type: 'stderr'; text: string; truncated: boolean }
@@ -323,7 +329,10 @@ export type AgentAdapter = {
     request: AgentExecutionRequest,
     options?: { sourceEnvironment?: NodeJS.ProcessEnv },
   ) => InvocationPreparation;
-  createOutputParser: (context: { explicitModel: boolean }) => AgentOutputParser;
+  createOutputParser: (context: {
+    explicitModel: boolean;
+    telemetry?: boolean;
+  }) => AgentOutputParser;
   /** Builds the child environment for this runtime from an allow list. */
   buildEnvironment: (source: NodeJS.ProcessEnv) => NodeJS.ProcessEnv;
 };

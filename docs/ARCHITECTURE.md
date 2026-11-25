@@ -1462,3 +1462,74 @@ composition changes; shared geometry, theme tokens and scroll ownership remain a
   AlertDialog for focus trapping, Cancel-first confirmation and keyboard behavior. It snapshots
   the revision when editing/confirmation starts, locks pending actions and preserves stale editor
   text. No new layout shell, provider profile, permission, dependency or execution path is added.
+
+## 21. C5.2a — Invocation telemetry (2026-11-19)
+
+- `core/conversation-telemetry.ts` defines bounded Zod contracts. `agents/provider-telemetry.ts`
+  parses whitelisted numeric usage/model metadata and Claude compact_boundary events. Telemetry
+  is opt-in through the Conversation Mode launcher; task execution parser output is unchanged.
+- Codex turn.completed usage is a replacement snapshot. Claude assistant observations are
+  deduplicated by message ID, exclude subagents, and never treat output placeholders as totals.
+  Result usage replaces fallback observations. modelUsage is retained separately (up to 20 models).
+  Compaction records are deduplicated by event UUID, or a conservative metadata fingerprint
+  when no UUID exists; at most 100 events and 1,000 fallback message IDs are tracked per invocation.
+- Migration `0016_conversation_telemetry` adds nullable `conversation_turns.telemetry_json`.
+  Its version-1 record holds at most two invocations, each with a unique ID, stage, status, CLI
+  version, timestamps, reported model, provider counters and exact application context metrics.
+  The owning turn is the attempt and scoping boundary. No new external command or endpoint exists.
+- Worker captures application metrics after composition and persists an invocation only on
+  process start, then updates snapshots as observations arrive and on completion. Pre-launch
+  refusal creates no invocation. Reads remain an application stage, not a provider invocation.
+  Active-state update guards prevent a reconciled attempt from accepting late telemetry.
+- finishConversationTurn closes any still-running invocation for interruption/reconciliation
+  without discarding observations. Retry does not copy telemetry. Existing request idempotency,
+  explicit message/note snapshots and source consent remain unchanged.
+- The scoped turn view parses optional telemetry conservatively. Invalid/legacy data becomes
+  null. ContextDetails reuses disclosure styling and existing transcript containers. Counts of
+  refused/omitted paths reflect bounded recorded lists, not an exhaustive count.
+- Streaming/partial-reply prose in conceptual §15.6 describes future behavior. Delivered C2
+  polling/completed-only reply persistence still applies; C5.2a adds diagnostics, not streaming.
+- Current CLI completion usage is consumption, never current context occupancy. No occupancy
+  is synthesized from usage or model maximums. Native sessions/app-server/SDK context queries
+  remain deferred.
+
+
+## 22. C5.2c — Read-only provider account usage (2026-11-25)
+
+- `core/provider-account-usage.ts` defines the bounded public Zod projection. `agents/account-usage`
+  exposes fixed account-only adapters; caller input cannot select a prompt, repository or RPC method
+  through HTTP. Codex starts `codex app-server --stdio`, initializes, then calls only
+  `account/rateLimits/read`. No thread/turn/login/credit-consumption methods are sent and server
+  credential-refresh requests are refused. Execution-only `--ignore-user-config/--ignore-rules`
+  are not supported by the installed App Server; no project configuration is loaded from the cwd.
+  App Server still reads its normal global CLI configuration/authentication; this is not isolation.
+- Claude first checks `--version` (5s, 4KiB), then uses the existing restricted conversation profile
+  **except** `--disable-slash-commands`, which prevents local `/usage`. Tools remain empty, MCP strict,
+  safe mode on, permission prompts none, session persistence off. Stdin is exactly `/usage\n`;
+  only `assistant.usage_report.rate_limits` is projected. Session totals/text are discarded. Support
+  is pinned to independently verified 2.1.317; unknown versions refuse before sending `/usage`.
+  The ordinary conversation profile and its authorization gates are unchanged.
+- Both use `spawn` argument arrays, `shell:false`, an empty temporary cwd and the existing environment
+  allowlist (no API keys/SSH agent/Git overrides). The diagnostic process has a 30s maximum timeout
+  and a combined 512KB stdout/stderr limit. UTF-8 is decoded across chunks. POSIX process groups are
+  killed on completion/failure/timeout; this does not contain descendants that escape the group.
+  Newly created adapter scratch directories are removed; no task worktree/resource is touched.
+  CLI auth remains provider-managed; the application does not issue login, token-refresh or logout.
+- Parsers whitelist native quota fields and discard account identities, credentials, session IDs,
+  text and unknown fields. Codex `usedPercent` and Claude report-row `percent` are percentages;
+  Unix-second resets become milliseconds, Claude ISO resets preserve the instant. Missing/invalid
+  optional values become null. Header utilization fractions are not substituted for report rows.
+  Claude extra spend remains explicitly in minor currency units; missing currency is unknown.
+- `GET /api/settings/providers/usage?provider=codex|claude&refresh=true|false` uses content-read
+  Host/Origin/Sec-Fetch-Site guards, strict query validation and no-store responses. It accepts no
+  project ID, source permission, paths or prompts and does not open SQLite, Git or the worker.
+- A process-global two-provider cache survives development hot reload. Five-minute TTL applies to
+  successes and failures. Concurrent requests, including forced refresh, share a pending promise.
+  Failed refresh retains the last successful data/timestamp and returns stale; otherwise unavailable
+  (installation/login/version) or error. Restarts clear the cache. No timer/poll/reset inference exists.
+- App Settings client fetches on mount and explicit Refresh only. Shared Card/Button/Badge and theme
+  tokens retain page scrolling/geometry. ConversationDiagnostics reuses ContextDetails per attempt
+  inside the existing conversation Settings pane; stored records/API telemetry are unchanged.
+- Native-response fixtures and exact successful arguments are documented under
+  `packages/agents/tests/fixtures/account-usage/README.md`. Optional account/usage/read activity,
+  historical quota storage, native provider sessions and populated-context measurement are deferred.

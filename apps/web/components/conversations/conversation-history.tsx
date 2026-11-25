@@ -53,12 +53,12 @@ const TurnStatus = ({
   state,
   projectId,
   conversationId,
-  turnId,
+  turn,
 }: {
   state: TurnState;
   projectId: string;
   conversationId: string;
-  turnId: string;
+  turn: ConversationTurnView;
 }) => (
   <div
     role="status"
@@ -81,7 +81,7 @@ const TurnStatus = ({
     <TurnActions
       projectId={projectId}
       conversationId={conversationId}
-      turnId={turnId}
+      turnId={turn.id}
       canStop={state.canStop}
       canRetry={state.canRetry}
     />
@@ -217,7 +217,7 @@ export const ConversationHistory = ({
                 state={entry.state}
                 projectId={projectId}
                 conversationId={conversationId}
-                turnId={entry.turn.id}
+                turn={entry.turn}
               />
             ) : null}
           </li>

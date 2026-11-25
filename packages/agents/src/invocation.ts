@@ -68,7 +68,10 @@ export type AdapterSpecification = {
    */
   forbiddenOptions: readonly string[];
   capabilities: (installation: CliInstallation) => AgentCapabilities;
-  createOutputParser: (context: { explicitModel: boolean }) => AgentOutputParser;
+  createOutputParser: (context: {
+    explicitModel: boolean;
+    telemetry?: boolean;
+  }) => AgentOutputParser;
 };
 
 /** Returns problems with a final argument list: security deny list plus adapter rules. */

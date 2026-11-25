@@ -973,3 +973,49 @@ No scheduler, source-retrieval expansion, publication capability or shell permis
   Editors focus only after explicit Edit; Cancel restores the action, deletion confirmation starts
   on Cancel, and successful deletion returns focus to Notes. Save/delete pending states prevent
   duplicate requests; stale errors preserve the editor draft until Cancel/reopen.
+
+## 23. C5.2a — Conversation context usage and observability foundation (2026-11-19)
+
+- Each conversation turn attempt records separate source-selection and answer invocations,
+  with provider-reported token/cache counters, model information and observed compaction events.
+  No native sessions, iterative tools, file attachments or new source permissions are introduced.
+- Context Details is a compact native disclosure under replies and pending/failed attempts.
+  Earlier retry attempts retain their own details. The existing header, tabs and scroll owners remain.
+- Application prompt characters/UTF-8 bytes, history inclusion/omission and character limits,
+  catalog sizes and repository excerpt usage/recorded omissions stay separate from provider tokens.
+  Characters mean JavaScript UTF-16 length. No full prompts or additional source text are stored.
+- Codex input includes cached input; Claude cache read/creation counters are separate.
+  Claude result usage supersedes deduplicated main-loop assistant input/cache observations;
+  assistant output placeholders are not used as output totals. Per-model reports are not added again.
+- Historical and missing values remain unavailable, not zero. Partial observations are labelled.
+  Context occupancy is unavailable in this integration; no percentage is inferred from consumption.
+  A reported model window maximum is not an occupancy measurement. No event means compaction unknown.
+- Stop, Retry, restart, project scoping, consent and source exclusions retain their current semantics.
+  Retry creates fresh telemetry; restart preserves observed usage and closes running invocations.
+
+
+## 24. C5.2c — Provider account usage and secondary conversation diagnostics (2026-11-25)
+
+- App Settings → AI Providers → Usage shows local Codex and Claude subscription quota windows.
+  Percentages mean **used**, never remaining or message-token consumption. Provider bucket names,
+  durations and reported reset times retain their meanings. Missing values are Unknown/Unavailable,
+  never zero; credit balances and Claude additional-usage fields appear only when reported.
+- Account usage is application-scoped, independent of projects, execution consent and source-sharing
+  consent. It uses existing CLI logins and fixed read-only local commands, with no repository path,
+  model prompt, provider login, credit consumption or publishing action from the application.
+- Entering Settings fetches once. Results use a five-minute in-memory cache per provider; Refresh
+  explicitly bypasses cached results. Concurrent requests share one probe. Failures retain the last
+  successful result as Stale with its original timestamp. There is no background polling, persistence
+  or automatic reset-to-zero when a reset timestamp passes. Dates use the browser's local timezone.
+- Codex exposes primary/secondary windows and optional credit availability/unlimited/balance fields.
+  Optional account activity statistics are deliberately deferred and are not quota utilization.
+  Claude exposes server-provided session/weekly/scoped rows and optional additional usage, including
+  explicit minor-currency-unit amounts. Disposable diagnostic-session token/cost totals are excluded.
+- C5.2c supersedes C5.2a's under-message disclosure placement: one collapsed Conversation diagnostics
+  control lives in the existing persistent header's Settings view. All attempts remain individually
+  inspectable there, including Retry and historical/missing telemetry. Ordinary chat has no repeated
+  technical panels. Stored telemetry/history and execution behavior are unchanged.
+- Conversation context occupancy remains **Unavailable**, without a percentage. Fresh invocations
+  reconstruct application history/sources; summing consumed tokens cannot measure a persistent
+  provider context window. C5.2d is the next native-session/context-measurement feasibility milestone,
+  not authorization to migrate the runtime.

@@ -8,6 +8,7 @@ import {
   evaluateProjectSourceAccess,
   isActiveConversationTurnStatus,
   parseRepositoryContextRecord,
+  parseConversationTelemetry,
   projectIdSchema,
   projectSourceDisclosure,
   type Conversation,
@@ -246,6 +247,7 @@ export const toTurnView = (
         ? turn.contextStage
         : null,
     repository: parseRepositoryContextRecord(turn.repositoryContextJson),
+    telemetry: parseConversationTelemetry(turn.telemetryJson),
     context,
     createdAt: turn.createdAt,
     startedAt: turn.startedAt,

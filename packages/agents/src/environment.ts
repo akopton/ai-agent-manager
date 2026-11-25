@@ -35,7 +35,8 @@ export const buildChildEnvironment = (
   source: NodeJS.ProcessEnv,
   runtimeVariableNames: readonly string[],
 ): NodeJS.ProcessEnv => {
-  const environment: NodeJS.ProcessEnv = {};
+  // Next.js declares NODE_ENV required globally; CLI environments intentionally allow it to be absent.
+  const environment = {} as NodeJS.ProcessEnv;
   for (const name of [...baseVariableNames, ...runtimeVariableNames]) {
     const value = source[name];
     if (typeof value === 'string' && value.length > 0 && !value.includes('\0')) {

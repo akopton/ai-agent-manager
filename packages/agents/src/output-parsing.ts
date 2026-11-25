@@ -52,6 +52,7 @@ export type ParserState = {
  */
 export const createJsonLineParser = (
   mapEvent: (event: JsonRecord, type: string, state: ParserState) => AgentOutputEvent[] | null,
+  mapTelemetry?: (event: JsonRecord, type: string) => AgentOutputEvent[],
 ): AgentOutputParser => {
   const state: ParserState = { outcome: { status: 'none' }, lastNotice: null };
   const diagnosticCounts = new Map<string, number>();
@@ -95,8 +96,9 @@ export const createJsonLineParser = (
         return diagnostic('malformed_output', `Stdout line ${lineNumber} has no event type.`);
       }
       const events = mapEvent(value, type, state);
+      const telemetry = mapTelemetry?.(value, type) ?? [];
       if (events !== null) {
-        return events;
+        return [...events, ...telemetry];
       }
       if (reportedTypes.has(type) || reportedTypes.size >= maxTrackedEventTypes) {
         return [];

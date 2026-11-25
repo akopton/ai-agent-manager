@@ -5,6 +5,7 @@ import { connection } from 'next/server';
 import { FolderGit2 } from 'lucide-react';
 import { conversationContextModeLabels, conversationReferenceLimits } from '@ai-agent-manager/core';
 
+import { ConversationDiagnostics } from '@/components/conversations/conversation-diagnostics';
 import { ConversationPanel } from '@/components/conversations/conversation-panel';
 import { ConversationChat } from '@/components/conversations/conversation-chat';
 import { ConversationViews } from '@/components/conversations/conversation-views';
@@ -98,6 +99,7 @@ const ConversationPage = async ({
         }
         settings={
           <div className="max-w-2xl space-y-5">
+            <ConversationDiagnostics turns={turns} />
             <p className="text-sm text-muted-foreground">
               Settings apply to your next message. Earlier replies keep the settings that produced
               them.

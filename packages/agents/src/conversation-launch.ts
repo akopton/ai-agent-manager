@@ -374,6 +374,7 @@ export const createConversationLauncher =
       environment,
       stdin: request.prompt,
       explicitModel: plan.modelId !== null,
+      captureTelemetry: true,
       timeoutMs: authorization.policy.timeoutMs,
       limits,
       securityMode: 'trusted_local',

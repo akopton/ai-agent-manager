@@ -750,6 +750,8 @@ export const conversationTurns = sqliteTable(
     cliVersion: text('cli_version'),
     /** What was sent (history sequences, budget, language); never the prompt itself. */
     contextManifestJson: text('context_manifest_json'),
+    /** C5.2a: bounded invocation metrics; historical attempts remain null. Never prompt text. */
+    telemetryJson: text('telemetry_json'),
     /** UI-04D: server-resolved immutable quotations; copied unchanged on manual Retry. */
     referencesJson: text('references_json').notNull().default('[]'),
     workerInstanceId: text('worker_instance_id'),

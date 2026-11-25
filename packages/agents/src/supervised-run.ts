@@ -35,6 +35,7 @@ export type SupervisedRunInput = {
   /** Written to stdin, which is then closed. Never emitted. */
   stdin: string;
   explicitModel: boolean;
+  captureTelemetry?: boolean;
   timeoutMs: number | undefined;
   limits: SupervisedRunLimits;
   securityMode: ExecutionSecurityMode;
@@ -60,7 +61,10 @@ type RunState = {
  */
 export const startSupervisedRun = (input: SupervisedRunInput): AgentHandle => {
   const { adapter, limits, clock, timeoutMs, securityMode } = input;
-  const parser = adapter.createOutputParser({ explicitModel: input.explicitModel });
+  const parser = adapter.createOutputParser({
+    explicitModel: input.explicitModel,
+    telemetry: input.captureTelemetry,
+  });
   const startedAt = clock().toISOString();
   const state: RunState = {
     sequence: 0,

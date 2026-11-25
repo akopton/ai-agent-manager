@@ -770,3 +770,62 @@ partial-source selection and file attachments remain deferred. See SPEC §22 / A
 - Safe permanent deletion of eligible tasks, proposals and conversations.
 - Audit and optional operator-approved transfer of local working-tree changes into managed
   task workspaces.
+
+## 11. C5.2a — Conversation Context Usage & Observability Foundation
+
+Selected bounded milestone (2026-11-19), following the C5-00 audit.
+
+- Capture current CLI usage/cache/model metadata and observed compaction; preserve distinct
+  selection/answer invocations with exact application sizes and existing history/source budgets.
+- Add nullable attempt telemetry (migration 0016), preserving Stop/Retry/restart and scoping.
+- Add reusable Context Details with unavailable/unknown/partial states; no invented occupancy.
+- Exclude native session migration, agentic tools, file attachments, task execution changes
+  and shell/layout redesign. C5.1/C5.3 and richer C5.2 telemetry remain future work.
+- Acceptance: parser dedup/cache tests, separate Project-Aware calls, Stop/Retry/restart retention,
+  historical nulls, API project isolation, consent regressions, Node.js 24 checks and focused
+  production browser QA at narrow/desktop widths in violet/ocean/teal/amber.
+- Operator checklist: migrate 0016 explicitly, inspect a real Claude and Codex reply plus
+  Project-Aware selection/answer; Stop/Retry; inspect historical rows; verify keyboard disclosure,
+  tabs/drafts/reading position and narrow layout. Repeat Safari/touch/zoom checks manually.
+
+
+## 12. C5.2b — Provider usage feasibility audit (historical record, 2026-11-25)
+
+The operator supplied successful authenticated findings for Codex 0.166.0 App Server quota/activity
+reads and Claude 2.1.317 headless `/usage`. The earlier report retained neither the full successful
+Claude argument list nor raw fixtures. It is feasibility evidence, not a reproducible launch profile.
+Persistent native sessions and populated-session context measurements were not validated.
+
+## 13. C5.2c — Provider Account Usage & Conversation Diagnostics UX
+
+- Implement fixed read-only Codex/Claude adapters, whitelisted contracts, bounded process launches,
+  sanitized native fixtures, application-scoped guarded API and coalescing five-minute memory cache.
+- Add AI Providers/Usage to App Settings, explicit Refresh, last-success timestamps, stale/error/
+  unavailable/missing states, used semantics, native names and local reset times across all accents.
+- Consolidate C5.2a attempt diagnostics in existing conversation Settings, keeping all persisted
+  telemetry accessible and occupancy unavailable. No production conversation/task runtime migration.
+- Independently reproduce successful authenticated probes; document exact arguments and the
+  necessary usage-only omission of Claude's slash-command-disable flag. Other tool restrictions stay.
+- Acceptance: parser/native fixtures, nulls/credits/semantics, sanitized process errors, timeout/output
+  limits, fixed commands without repository/model turns, cache concurrency/expiry/stale behavior,
+  scoped API guards, Settings responsiveness, all themes and retained conversation diagnostics.
+- Manual operator checklist: in App Settings verify both CLI logins independently, compare native
+  quota rows and reset instants with CLI output, Refresh, test missing login/CLI in a disposable
+  environment, and confirm stale timestamp after a failed refresh. Inspect old/new/Retry attempts
+  through conversation Settings; confirm no context percentage, unchanged drafts/history/scrolling.
+  Repeat Safari, touch/virtual keyboard, zoom and short-window checks. No commit/push is requested.
+
+C5.2c validation: Node.js 24.22.2 lint/typecheck/format:check and all 909 tests passed, plus a
+final focused 10-test account-adapter run. Authenticated Codex and Claude reads succeeded; native
+quota-only fixtures and exact invocations are retained. Final Webpack web and worker builds passed;
+default Turbopack failed inside/outside the sandbox with its known CSS-worker port-binding issue.
+Production Chrome passed all 12 width/accent combinations, explicit Refresh, missing/stale states
+and conversation attempt access/header stability with intercepted usage and disposable metadata.
+The manual checklist in §13 remains open for live Settings comparisons and platform checks.
+
+## 14. C5.2d — Native-session and populated-context feasibility (next, not implemented)
+
+Evaluate provider-native session lifecycle, authenticated populated-session context measurements,
+Stop/Retry/restart semantics and source-sharing compatibility in disposable probes. Produce evidence
+and a bounded migration proposal before any production execution changes. Do not infer occupancy
+from accumulated token consumption or fresh-invocation request character budgets.

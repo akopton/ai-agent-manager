@@ -1,3 +1,4 @@
+import { createProviderTelemetryMapper } from './provider-telemetry.js';
 import type { AgentOutputEvent } from './contract.js';
 import type { CliDefinition } from './discovery.js';
 import { createAdapter, type AdapterSpecification } from './invocation.js';
@@ -133,58 +134,61 @@ const mapItem = (
   }
 };
 
-const createCodexParser = () => {
+const createCodexParser = (telemetry = false) => {
   const messages: { last: string | null } = { last: null };
-  return createJsonLineParser((event, type, state) => {
-    switch (type) {
-      case 'thread.started': {
-        const sessionId = identifierField(event, 'thread_id');
-        return sessionId === undefined ? [] : [{ type: 'metadata', sessionId }];
-      }
-      case 'turn.started':
-        return [];
-      case 'turn.completed':
-        state.outcome = {
-          status: 'succeeded',
-          ...(messages.last === null
-            ? {}
-            : { summary: truncateText(messages.last, outputTextLimits.summary).text }),
-        };
-        return [];
-      case 'turn.failed': {
-        const error = event.error;
-        const message = isRecord(error) ? stringField(error, 'message') : undefined;
-        state.outcome = {
-          status: 'failed',
-          message: shortText(
-            `Codex reported a failed turn${message === undefined ? '' : `: ${message}`}`,
-            outputTextLimits.notice,
-          ),
-        };
-        return [];
-      }
-      case 'error': {
-        // Not necessarily fatal (Codex reports reconnect attempts this way); the turn outcome decides.
-        const message = shortText(
-          stringField(event, 'message') ?? 'error',
-          outputTextLimits.notice,
-        );
-        state.lastNotice = message;
-        return [{ type: 'provider_notice', message }];
-      }
-      case 'item.started':
-      case 'item.updated':
-      case 'item.completed': {
-        const item = event.item;
-        if (!isRecord(item)) {
+  return createJsonLineParser(
+    (event, type, state) => {
+      switch (type) {
+        case 'thread.started': {
+          const sessionId = identifierField(event, 'thread_id');
+          return sessionId === undefined ? [] : [{ type: 'metadata', sessionId }];
+        }
+        case 'turn.started':
+          return [];
+        case 'turn.completed':
+          state.outcome = {
+            status: 'succeeded',
+            ...(messages.last === null
+              ? {}
+              : { summary: truncateText(messages.last, outputTextLimits.summary).text }),
+          };
+          return [];
+        case 'turn.failed': {
+          const error = event.error;
+          const message = isRecord(error) ? stringField(error, 'message') : undefined;
+          state.outcome = {
+            status: 'failed',
+            message: shortText(
+              `Codex reported a failed turn${message === undefined ? '' : `: ${message}`}`,
+              outputTextLimits.notice,
+            ),
+          };
           return [];
         }
-        return mapItem(item, type.slice('item.'.length) as ItemPhase, state, messages);
+        case 'error': {
+          // Not necessarily fatal (Codex reports reconnect attempts this way); the turn outcome decides.
+          const message = shortText(
+            stringField(event, 'message') ?? 'error',
+            outputTextLimits.notice,
+          );
+          state.lastNotice = message;
+          return [{ type: 'provider_notice', message }];
+        }
+        case 'item.started':
+        case 'item.updated':
+        case 'item.completed': {
+          const item = event.item;
+          if (!isRecord(item)) {
+            return [];
+          }
+          return mapItem(item, type.slice('item.'.length) as ItemPhase, state, messages);
+        }
+        default:
+          return null;
       }
-      default:
-        return null;
-    }
-  });
+    },
+    telemetry ? createProviderTelemetryMapper('codex') : undefined,
+  );
 };
 
 /**
@@ -225,7 +229,7 @@ export const codexAdapterSpecification: AdapterSpecification = {
       reason: '`codex exec resume` exists; resuming a stopped run has not been verified.',
     },
   }),
-  createOutputParser: () => createCodexParser(),
+  createOutputParser: (context) => createCodexParser(context.telemetry),
 };
 
 export const codexAdapter = createAdapter(codexAdapterSpecification);

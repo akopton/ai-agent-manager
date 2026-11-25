@@ -9,6 +9,7 @@ import {
   conversationReplyMaxLength,
   evaluateConversationConsent,
   parseRepositoryContextRecord,
+  parseConversationTelemetry,
   retryableConversationTurnStatuses,
   retryConversationTurnInputSchema,
   sendConversationMessageInputSchema,
@@ -741,6 +742,7 @@ export type ConversationTurnProgress = Partial<
     | 'effectiveModelId'
     | 'contextStage'
     | 'repositoryContextJson'
+    | 'telemetryJson'
   >
 >;
 
@@ -819,11 +821,29 @@ export const finishConversationTurn = (
     if (turn === undefined) {
       return undefined;
     }
+    // Restart/Stop preserve observations already received; close only unfinished invocations.
+    const telemetry = parseConversationTelemetry(turn.telemetryJson);
+    const telemetryJson =
+      telemetry === null
+        ? turn.telemetryJson
+        : JSON.stringify({
+            ...telemetry,
+            invocations: telemetry.invocations.map((invocation) =>
+              invocation.status !== 'running'
+                ? invocation
+                : {
+                    ...invocation,
+                    status: finish.status,
+                    endedAt: finish.endedAt,
+                  },
+            ),
+          });
     if (finish.status !== 'completed') {
       return tx
         .update(conversationTurns)
         .set({
           status: finish.status,
+          telemetryJson,
           errorCode: finish.errorCode,
           errorMessage:
             finish.errorMessage === null ? null : truncateText(finish.errorMessage, 2_000),
@@ -858,6 +878,7 @@ export const finishConversationTurn = (
       .update(conversationTurns)
       .set({
         status: 'completed',
+        telemetryJson,
         assistantMessageId: message.id,
         replyTruncated: truncated,
         errorCode: null,

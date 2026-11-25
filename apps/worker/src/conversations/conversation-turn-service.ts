@@ -1,4 +1,5 @@
 import { verifyWorkingSourceSnapshot } from '@ai-agent-manager/git/source-context';
+import { measureInvocationContext } from './context-metrics.js';
 import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { isAbsolute, join, relative } from 'node:path';
@@ -24,6 +25,10 @@ import {
   conversationDisclosure,
   conversationQueuedTurnMaxAgeMs,
   conversationTurnTimeoutMs,
+  conversationHistoryBudget,
+  repositoryContextLimits,
+  type ConversationInvocation,
+  type InvocationContext,
   evaluateConversationConsent,
   findUnverifiedReferences,
   isCliAuthenticationFailure,
@@ -126,6 +131,7 @@ type ActiveWork = {
   handle: AgentHandle | null;
   stopReason: ConversationStopReason | null;
   done: Promise<void>;
+  invocations: ConversationInvocation[];
 };
 
 type Failure = { errorCode: TaskProposalGenerationErrorCode; errorMessage: string };
@@ -139,6 +145,7 @@ type CliJob = {
   runtime: AgentRuntime;
   modelId: string | null;
   prompt: string;
+  diagnostics?: { stage: 'selection' | 'answer'; context: InvocationContext };
   progress: (progress: ConversationTurnProgress) => void;
   /** Said when nothing was stored, for example "No reply was stored." */
   nothingStored: string;
@@ -300,6 +307,19 @@ export const createConversationTurnService = (
    */
   const runCli = async (job: CliJob, entry: ActiveWork): Promise<CliOutcome> => {
     const { runtime } = job;
+    const telemetry: { invocation: ConversationInvocation | null } = { invocation: null };
+    const persistTelemetry = () => {
+      if (entry.kind === 'turn') {
+        updateConversationTurnProgress(
+          db,
+          job.id,
+          {
+            telemetryJson: JSON.stringify({ version: 1, invocations: entry.invocations }),
+          },
+          now(),
+        );
+      }
+    };
     // Assigned inside `execute`; a holder keeps TypeScript from narrowing it to `null` here.
     const scratchHolder: { current: { root: string; path: string } | null } = { current: null };
 
@@ -392,10 +412,33 @@ export const createConversationTurnService = (
       const messages: string[] = [];
       let reportedModelId: string | null = null;
       const emit = (event: AgentEvent): void => {
+        if (event.type === 'started' && job.diagnostics !== undefined && entry.kind === 'turn') {
+          telemetry.invocation = {
+            id: randomUUID(),
+            stage: job.diagnostics.stage,
+            status: 'running',
+            startedAt: now(),
+            endedAt: null,
+            cliVersion: installation.version,
+            reportedModelId: null,
+            context: job.diagnostics.context,
+            provider: { usage: null, usageSource: null, models: [], compactions: [] },
+          };
+          entry.invocations.push(telemetry.invocation);
+          persistTelemetry();
+        }
         if (event.type === 'message') {
           messages.push(event.text);
-        } else if (event.type === 'metadata' && event.reportedModelId !== undefined) {
-          reportedModelId = truncateText(event.reportedModelId, 200);
+        } else if (event.type === 'metadata') {
+          if (event.reportedModelId !== undefined) {
+            reportedModelId = truncateText(event.reportedModelId, 200);
+            if (telemetry.invocation !== null)
+              telemetry.invocation.reportedModelId = reportedModelId;
+          }
+          if (telemetry.invocation !== null) {
+            if (event.telemetry !== undefined) telemetry.invocation.provider = event.telemetry;
+            persistTelemetry();
+          }
         }
       };
       const started = await startConversationTurn({
@@ -461,6 +504,11 @@ export const createConversationTurnService = (
       });
     }
     const directory = scratchHolder.current;
+    if (telemetry.invocation !== null) {
+      telemetry.invocation.status = outcome.status;
+      telemetry.invocation.endedAt = now();
+      persistTelemetry();
+    }
     if (directory !== null && contains(directory.root, directory.path)) {
       await rm(directory.path, { recursive: true, force: true }).catch((error: unknown) =>
         logger.error(`Conversation work ${job.id}: the scratch directory was not removed.`, error),
@@ -560,17 +608,27 @@ export const createConversationTurnService = (
 
     // Planning run: the CLI returns a JSON read request; nothing else is accepted from it.
     progress({ contextStage: 'selecting_files' });
+    const planningPrompt = composeContextPlanningPrompt({
+      runtime: turn.agentRuntime,
+      catalogText: prepared.catalogText,
+      history: claim.history,
+      message: userMessage.content,
+    });
     const planning = await runCli(
       {
         id: turn.id,
         runtime: turn.agentRuntime,
         modelId: turn.requestedModelId,
-        prompt: composeContextPlanningPrompt({
-          runtime: turn.agentRuntime,
-          catalogText: prepared.catalogText,
-          history: claim.history,
-          message: userMessage.content,
-        }),
+        prompt: planningPrompt,
+        diagnostics: {
+          stage: 'selection',
+          context: measureInvocationContext({
+            prompt: planningPrompt,
+            history: claim.history,
+            historyLimit: repositoryContextLimits.planningHistoryBudget,
+            catalog: prepared.catalogText,
+          }),
+        },
         progress,
         nothingStored: noReply,
         emptyMessage: `${name} returned no file selection.`,
@@ -656,6 +714,15 @@ export const createConversationTurnService = (
         modelId: turn.requestedModelId,
         prompt,
         progress,
+        diagnostics: {
+          stage: 'answer',
+          context: measureInvocationContext({
+            prompt,
+            history: claim.history,
+            historyLimit: repositoryContextLimits.answerHistoryBudget,
+            repository: retrieved,
+          }),
+        },
         nothingStored: noReply,
         emptyMessage: `${name} finished without a reply. Nothing was stored; retry or rephrase the message.`,
         beforeLaunch: sourceLaunchCheck,
@@ -726,6 +793,14 @@ export const createConversationTurnService = (
         modelId: turn.requestedModelId,
         prompt,
         progress: (progress) => updateConversationTurnProgress(db, turn.id, progress, now()),
+        diagnostics: {
+          stage: 'answer',
+          context: measureInvocationContext({
+            prompt,
+            history: claim.history,
+            historyLimit: conversationHistoryBudget,
+          }),
+        },
         nothingStored: noReply,
         emptyMessage: `${runtimeNames[turn.agentRuntime]} finished without a reply. Nothing was stored; retry or rephrase the message.`,
       },
@@ -842,6 +917,7 @@ export const createConversationTurnService = (
       kind,
       handle: null,
       stopReason: null,
+      invocations: [],
       done: new Promise<void>((resolve) => {
         resolveDone = resolve;
       }),

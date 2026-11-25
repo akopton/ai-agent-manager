@@ -1,0 +1,31 @@
+{
+  "rate_limits": {
+    "limits": [
+      {
+        "kind": "session",
+        "group": "session",
+        "percent": 0,
+        "resets_at": null,
+        "scope": null,
+        "severity": "normal",
+        "is_active": true
+      },
+      {
+        "kind": "weekly_all",
+        "group": "weekly",
+        "percent": 0,
+        "resets_at": "2026-12-02T14:00:00+00:00",
+        "scope": null,
+        "severity": "normal",
+        "is_active": false
+      }
+    ],
+    "extra_usage": {
+      "is_enabled": false,
+      "monthly_limit": null,
+      "used_credits": null,
+      "utilization": null,
+      "currency": null
+    }
+  }
+}

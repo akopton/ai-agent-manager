@@ -12,6 +12,7 @@ import {
   claimConversationTurn,
   createDatabase,
   finishConversationTurn,
+  updateConversationTurnProgress,
 } from '@ai-agent-manager/database';
 import {
   PATCH as updateNoteRoute,
@@ -168,6 +169,33 @@ const detail = async (projectId: string, conversationId: string) => {
   assert.equal(response.status, 200);
   return conversationDetailResponseSchema.parse(await response.json());
 };
+
+test('historical or invalid telemetry is unavailable and cannot cross project scope', async () => {
+  const { projectId, conversation } = await setUp();
+  await enableAi();
+  const response = await sendMessage(projectId, conversation.id, {
+    requestId: randomUUID(),
+    content: 'Private context',
+  });
+  const sent = sendConversationMessageResponseSchema.parse(await response.json());
+  assert.equal((await detail(projectId, conversation.id)).turns[0]?.telemetry, null);
+  updateConversationTurnProgress(
+    getDatabase(),
+    sent.turn.id,
+    { telemetryJson: '{"version":1,"invocations":"malformed"}' },
+    Date.now(),
+  );
+  assert.equal((await detail(projectId, conversation.id)).turns[0]?.telemetry, null);
+  const other = await setUp();
+  const foreign = await getRoute(
+    new Request(`${origin}/api/projects/${other.projectId}/conversations/${conversation.id}`, {
+      headers: { host: '127.0.0.1:3000' },
+    }),
+    params({ projectId: other.projectId, conversationId: conversation.id }),
+  );
+  assert.equal(foreign.status, 404);
+  assert.deepEqual((await detail(other.projectId, other.conversation.id)).turns, []);
+});
 
 test('AI replies need the separate AI Conversations consent; execution consent does not count', async () => {
   const { projectId, conversation } = await setUp();

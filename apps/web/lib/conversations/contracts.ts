@@ -1,4 +1,5 @@
 import {
+  conversationTelemetrySchema,
   addConversationNoteInputSchema,
   agentRuntimeSchema,
   conversationContextModeSchema,
@@ -107,6 +108,7 @@ export const conversationTurnViewSchema = z.object({
    * never file content. `null` for General Chat turns and before retrieval finished.
    */
   repository: repositoryContextRecordSchema.nullable(),
+  telemetry: conversationTelemetrySchema.nullable().optional(),
   references: z
     .array(conversationReferencePreviewSchema)
     .max(conversationReferenceLimits.count)

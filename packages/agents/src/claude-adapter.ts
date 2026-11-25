@@ -1,3 +1,4 @@
+import { createProviderTelemetryMapper } from './provider-telemetry.js';
 import type { AgentOutputEvent } from './contract.js';
 import type { CliDefinition } from './discovery.js';
 import { createAdapter, type AdapterSpecification } from './invocation.js';
@@ -87,81 +88,84 @@ const mapAssistant = (event: JsonRecord, toolNames: Map<string, string>): AgentO
   return events;
 };
 
-const createClaudeParser = () => {
+const createClaudeParser = (telemetry = false) => {
   // Tool names, per run, for matching tool results to their tool_use blocks.
   const toolNames = new Map<string, string>();
-  return createJsonLineParser((event, type, state: ParserState) => {
-    switch (type) {
-      case 'system': {
-        if (stringField(event, 'subtype') !== 'init') {
-          return [];
-        }
-        const sessionId = identifierField(event, 'session_id');
-        const reportedModelId = identifierField(event, 'model');
-        if (sessionId === undefined && reportedModelId === undefined) {
-          return [];
-        }
-        return [
-          {
-            type: 'metadata',
-            ...(sessionId === undefined ? {} : { sessionId }),
-            ...(reportedModelId === undefined ? {} : { reportedModelId }),
-          },
-        ];
-      }
-      case 'assistant':
-        return mapAssistant(event, toolNames);
-      case 'user': {
-        // Only tool results are reported; user text (the prompt) is never echoed into events.
-        const message = event.message;
-        if (!isRecord(message) || !Array.isArray(message.content)) {
-          return [];
-        }
-        return message.content.flatMap((block): AgentOutputEvent[] => {
-          if (!isRecord(block) || stringField(block, 'type') !== 'tool_result') {
+  return createJsonLineParser(
+    (event, type, state: ParserState) => {
+      switch (type) {
+        case 'system': {
+          if (stringField(event, 'subtype') !== 'init') {
             return [];
           }
-          const toolId = identifierField(block, 'tool_use_id');
+          const sessionId = identifierField(event, 'session_id');
+          const reportedModelId = identifierField(event, 'model');
+          if (sessionId === undefined && reportedModelId === undefined) {
+            return [];
+          }
           return [
             {
-              type: 'tool_activity',
-              phase: block.is_error === true ? 'failed' : 'completed',
-              toolName: (toolId === undefined ? undefined : toolNames.get(toolId)) ?? 'unknown',
-              ...(toolId === undefined ? {} : { toolId }),
+              type: 'metadata',
+              ...(sessionId === undefined ? {} : { sessionId }),
+              ...(reportedModelId === undefined ? {} : { reportedModelId }),
             },
           ];
-        });
-      }
-      case 'result': {
-        const subtype = stringField(event, 'subtype') ?? 'unknown';
-        const result = stringField(event, 'result');
-        if (subtype === 'success' && event.is_error !== true) {
-          state.outcome = {
-            status: 'succeeded',
-            ...(result === undefined || result.trim() === ''
-              ? {}
-              : { summary: truncateText(result, outputTextLimits.summary).text }),
-          };
-        } else {
-          const errors = Array.isArray(event.errors)
-            ? event.errors.filter((entry): entry is string => typeof entry === 'string')
-            : [];
-          const detail = [result, ...errors].filter((part) => part !== undefined && part !== '');
-          state.outcome = {
-            status: 'failed',
-            message: shortText(
-              `Claude Code reported ${subtype}${detail.length > 0 ? `: ${detail.join(' ')}` : ''}`,
-              outputTextLimits.notice,
-            ),
-          };
         }
-        const sessionId = identifierField(event, 'session_id');
-        return sessionId === undefined ? [] : [{ type: 'metadata', sessionId }];
+        case 'assistant':
+          return mapAssistant(event, toolNames);
+        case 'user': {
+          // Only tool results are reported; user text (the prompt) is never echoed into events.
+          const message = event.message;
+          if (!isRecord(message) || !Array.isArray(message.content)) {
+            return [];
+          }
+          return message.content.flatMap((block): AgentOutputEvent[] => {
+            if (!isRecord(block) || stringField(block, 'type') !== 'tool_result') {
+              return [];
+            }
+            const toolId = identifierField(block, 'tool_use_id');
+            return [
+              {
+                type: 'tool_activity',
+                phase: block.is_error === true ? 'failed' : 'completed',
+                toolName: (toolId === undefined ? undefined : toolNames.get(toolId)) ?? 'unknown',
+                ...(toolId === undefined ? {} : { toolId }),
+              },
+            ];
+          });
+        }
+        case 'result': {
+          const subtype = stringField(event, 'subtype') ?? 'unknown';
+          const result = stringField(event, 'result');
+          if (subtype === 'success' && event.is_error !== true) {
+            state.outcome = {
+              status: 'succeeded',
+              ...(result === undefined || result.trim() === ''
+                ? {}
+                : { summary: truncateText(result, outputTextLimits.summary).text }),
+            };
+          } else {
+            const errors = Array.isArray(event.errors)
+              ? event.errors.filter((entry): entry is string => typeof entry === 'string')
+              : [];
+            const detail = [result, ...errors].filter((part) => part !== undefined && part !== '');
+            state.outcome = {
+              status: 'failed',
+              message: shortText(
+                `Claude Code reported ${subtype}${detail.length > 0 ? `: ${detail.join(' ')}` : ''}`,
+                outputTextLimits.notice,
+              ),
+            };
+          }
+          const sessionId = identifierField(event, 'session_id');
+          return sessionId === undefined ? [] : [{ type: 'metadata', sessionId }];
+        }
+        default:
+          return ignoredTypes.has(type) ? [] : null;
       }
-      default:
-        return ignoredTypes.has(type) ? [] : null;
-    }
-  });
+    },
+    telemetry ? createProviderTelemetryMapper('claude') : undefined,
+  );
 };
 
 /**
@@ -216,7 +220,7 @@ export const claudeAdapterSpecification: AdapterSpecification = {
         }
       : { status: 'unsupported', reason: 'The CLI does not list --resume.' },
   }),
-  createOutputParser: () => createClaudeParser(),
+  createOutputParser: (context) => createClaudeParser(context.telemetry),
 };
 
 export const claudeAdapter = createAdapter(claudeAdapterSpecification);

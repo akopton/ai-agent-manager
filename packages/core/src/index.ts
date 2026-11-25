@@ -469,3 +469,6 @@ export {
   renderConversationReferences,
   type ConversationReferenceSnapshot,
 } from './conversation-reference.js';
+export * from './conversation-telemetry.js';
+
+export * from './provider-account-usage.js';
