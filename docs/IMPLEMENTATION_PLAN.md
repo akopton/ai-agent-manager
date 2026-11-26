@@ -884,3 +884,44 @@ Remaining limitations:
 - Provider-side retention cannot be verified.
 - Conversation deletion does not exist.
 - Codex remains blocked: it needs a supported no-tool or dynamic-tools-only thread mode.
+
+## 16. C5.3 — Unified context mentions for files, tasks and notes (implemented 2026-11-26; operator acceptance pending)
+
+Scope: inline `@`/`#`/`&` mentions in the Chat composer that become structured references. Contract:
+`ARCHITECTURE.md` §23; behaviour: `SPEC.md` §26. No migration, no new provider capability, no task
+mutation, no slash commands.
+
+Delivered:
+- Core mention/snapshot contracts, native-session reference keys, shared candidate classifier.
+- Database resolution of note/task/file mentions with project/conversation scoping and Retry guard.
+- Mention search route and send-time file eligibility check; worker pinning of mentioned files.
+- Composer autocomplete, highlighting, chips, sent-message highlighting and provenance.
+- Tests: core, database, worker (fresh and native sessions, Stop/Retry), web logic, rendering
+  and API with a disposable repository (consent, traversal, symlinks, ignore/sensitive rules).
+
+Manual acceptance checklist (disposable project):
+1. In a General Chat, type `@`: tasks and notes appear; the list explains that files need
+   Project-Aware Chat. `#` shows only tasks, `&` only notes.
+2. Switch to Project-Aware with source sharing allowed: `@nest` finds nested files by path.
+   `.env`, ignored files and symlinks are never offered.
+3. Keyboard only: Arrow keys, Enter/Tab insert, Escape closes; Ctrl/⌘+Enter sends; Shift+Enter
+   adds a line. Typing an e-mail, a URL with `#anchor`, `a && b` or `` `@x` `` opens nothing.
+4. Mention two tasks with the same title; each token carries its own short ID and the sent
+   provenance names the right task. The tasks are unchanged afterwards.
+5. Edit one character of a token: its chip disappears. Remove a chip: its token disappears.
+6. Send a message mentioning a long file: Sources under the reply mark it "mentioned by you"
+   and "excerpt". Delete a mentioned file before the reply runs: Sources list it as not supplied.
+7. Withdraw source sharing: file suggestions disappear and a send with a file mention is refused.
+8. Native-session conversation: mention the same task twice; the second delta notes it was
+   already provided. Edit the task and mention it again; the new text is sent.
+9. Reload the conversation: highlighted tokens and provenance remain.
+10. Check 360–1440px widths and all accents: no horizontal overflow, the list stays usable.
+
+Remaining limitations:
+- Notes are searchable only within the current conversation (the existing note privacy model);
+  cross-conversation notes are not offered.
+- File suggestions use the same 100,000-entry tree cap as Project-Aware retrieval; paths longer than
+  the 240-character label limit are not offered.
+- Binary/non-text content is detected only when the file is read; such a mention is then reported
+  as not supplied rather than refused at send.
+- The composer highlight is a visual mirror; screen readers get the chip list instead.

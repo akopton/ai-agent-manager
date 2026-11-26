@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import {
   ConversationError,
   conversationReferenceSnapshotsSchema,
-  conversationReferenceLimits,
   conversationDisclosure,
+  referencePreviewText,
+  taskStatusLabels,
   evaluateConversationConsent,
   evaluateProjectSourceAccess,
   isActiveConversationTurnStatus,
@@ -46,6 +47,7 @@ import {
   type ProjectRecord,
 } from '@ai-agent-manager/database';
 import { z } from 'zod';
+import { validateFileMentions } from '@/lib/server/conversation-mentions';
 import type {
   AddConversationMessageRequest,
   ConversationAiStatus,
@@ -234,12 +236,22 @@ export const toTurnView = (
   return {
     references: conversationReferenceSnapshotsSchema
       .parse(JSON.parse(turn.referencesJson))
-      .map(({ sourceId, kind, role, content }) => ({
-        sourceId,
-        kind,
-        role,
-        preview: content.slice(0, conversationReferenceLimits.previewCharacters),
-        sourceAvailable: availableSourceIds?.has(sourceId) ?? true,
+      .map((item) => ({
+        sourceId: item.sourceId,
+        kind: item.kind,
+        ...(item.kind === 'chat' || item.kind === 'note' ? { role: item.role } : {}),
+        ...(item.label === undefined ? {} : { label: item.label }),
+        ...(item.kind === 'task'
+          ? { detail: taskStatusLabels[item.status] }
+          : item.kind === 'file'
+            ? { detail: item.path }
+            : {}),
+        preview: referencePreviewText(item),
+        // Tasks and files are not conversation messages; their live state is checked on send.
+        sourceAvailable:
+          item.kind === 'task' || item.kind === 'file'
+            ? true
+            : (availableSourceIds?.has(item.sourceId) ?? true),
       })),
     id: turn.id,
     status: turn.status,
@@ -438,14 +450,22 @@ export const addProjectConversationNote = (
  * Stores a chat message and a queued turn; the worker produces the reply. Returns at once and
  * starts no process. A repeated request returns the stored message and turn (`created: false`).
  */
-export const sendProjectConversationMessage = (
+export const sendProjectConversationMessage = async (
   db: Database,
   projectId: string,
   conversationId: string,
   request: SendConversationMessageRequest,
   { now = Date.now, createId = randomUUID }: ConversationServiceOptions = {},
-): { message: ConversationMessage; turn: ConversationTurnView; created: boolean } => {
+): Promise<{ message: ConversationMessage; turn: ConversationTurnView; created: boolean }> => {
   const project = requireProject(db, projectId);
+  // C5.3: file mentions are checked against a fresh eligible listing, except for a repeated
+  // request, which returns the stored result even if the file changed since.
+  const repeated = listConversationMessages(db, { projectId: project.id, conversationId })?.some(
+    (message) => message.requestId === request.requestId,
+  );
+  if (repeated !== true) {
+    await validateFileMentions(db, project.id, conversationId, request.mentions ?? []);
+  }
   const { message, turn, created } = sendConversationMessage(db, {
     scope: { projectId: project.id, conversationId },
     messageId: createId(),

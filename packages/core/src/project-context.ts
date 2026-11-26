@@ -11,7 +11,10 @@ import {
   type ConversationHistoryEntry,
 } from './conversation-turn.js';
 import type { ConversationContextMode, ConversationLanguageMode } from './conversation.js';
+import { isRepositoryRelativePath } from './repository-path.js';
 import { extractSingleJsonDocument } from './task-proposal.js';
+
+export { isRepositoryRelativePath };
 
 // C4 — project-aware conversations (`ARCHITECTURE.md` §15.4 "C4"). Pure, framework-free contracts
 // for controlled source-code context:
@@ -439,22 +442,6 @@ const documentationBasenames =
 const documentationExtensions = new Set(['md', 'mdx', 'markdown', 'txt', 'rst', 'adoc']);
 const documentationDirectories = new Set(['docs', 'doc', 'documentation', 'adr', 'adrs', 'rfcs']);
 
-/**
- * Validates a repository-relative path as the application stores and Git reports it: relative,
- * `/`-separated, normalized, without `.`/`..` segments, control characters or a trailing slash.
- */
-export const isRepositoryRelativePath = (value: string): boolean =>
-  value.length > 0 &&
-  value.length <= 1_000 &&
-  !value.startsWith('/') &&
-  !value.endsWith('/') &&
-  !/^[A-Za-z]:/.test(value) &&
-  !value.includes('\\') &&
-  !/\p{Default_Ignorable_Code_Point}/u.test(value) &&
-  // eslint-disable-next-line no-control-regex -- control characters are exactly what is refused.
-  !/[\u0000-\u001f\u007f]/.test(value) &&
-  value.split('/').every((segment) => segment !== '' && segment !== '.' && segment !== '..');
-
 // Untracked files require a known source/documentation type; arbitrary UTF-8 files are not shared.
 const sourceExtensions = new Set([
   'ts',
@@ -547,6 +534,31 @@ export const isDocumentationPath = (path: string): boolean => {
   return (
     documentationExtensions.has(extensionOf(basename)) &&
     segments.slice(0, -1).some((segment) => documentationDirectories.has(segment.toLowerCase()))
+  );
+};
+
+/**
+ * The complete name-level eligibility of one working-tree candidate: managed resource roots,
+ * tracked/untracked path policy, Git ignore rules and the recorded size. Shared by Project-Aware
+ * retrieval and C5.3 file mentions, so both offer exactly the same files. `null` means eligible;
+ * content (text/binary) is checked only when the file is read.
+ */
+export const classifyRepositoryCandidate = (
+  entry: { path: string; tracking?: 'tracked' | 'untracked'; size: number },
+  {
+    ignored,
+    protectedPrefixes,
+  }: { ignored: ReadonlySet<string>; protectedPrefixes: readonly string[] },
+): RepositoryPathExclusionReason | null => {
+  const lower = entry.path.toLowerCase();
+  if (protectedPrefixes.some((prefix) => lower === prefix || lower.startsWith(`${prefix}/`)))
+    return 'build_output';
+  return (
+    (entry.tracking === 'untracked'
+      ? classifyUntrackedRepositoryPath(entry.path)
+      : classifyRepositoryPath(entry.path)) ??
+    (ignored.has(entry.path) ? 'gitignored' : null) ??
+    (entry.size > repositoryContextLimits.maxFileBytes ? 'too_large' : null)
   );
 };
 
@@ -760,7 +772,8 @@ export const extractSearchTerms = (
 // Retrieval record (stored with the turn)
 // ---------------------------------------------------------------------------------------------
 
-export const repositorySourceOrigins = ['requested', 'search', 'fallback'] as const;
+/** `mentioned`: a file the operator mentioned in the message (C5.3); read before model choices. */
+export const repositorySourceOrigins = ['requested', 'search', 'fallback', 'mentioned'] as const;
 
 export const repositoryContextSelections = ['model', 'fallback'] as const;
 

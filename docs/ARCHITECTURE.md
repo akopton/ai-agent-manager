@@ -1594,3 +1594,51 @@ composition changes; shared geometry, theme tokens and scroll ownership remain a
 - Native-response fixtures and exact successful arguments are documented under
   `packages/agents/tests/fixtures/account-usage/README.md`. Optional account/usage/read activity,
   historical quota storage, native provider sessions and populated-context measurement are deferred.
+
+## 23. C5.3 — Unified context mentions (2026-11-26)
+
+- **Contracts (core).** `conversation-reference.ts` adds `conversationMentionInputSchema`
+  (`{kind:'note'|'task', id, label}` or `{kind:'file', path, label}`) and widens the stored
+  snapshot to a union: the UI-04D message/note snapshot (now with an optional `label`), a task
+  snapshot `{sourceId, kind:'task', title, status, updatedAt, content, label}` and a file snapshot
+  `{sourceId:'file:<path>', kind:'file', path, label}`. Historical `references_json` parses
+  unchanged; no migration. `sendConversationMessageInputSchema` gains `mentions` (default `[]`);
+  references and mentions together are capped at five, and duplicates (including a note both
+  referenced and mentioned) are refused. Paths use the shared `isRepositoryRelativePath`
+  (moved to `repository-path.ts`).
+- **Resolution (database).** `resolveConversationReferences` resolves button references first,
+  then mentions, inside the existing IMMEDIATE send transaction: notes through the existing
+  conversation-scoped message resolver, tasks by `id` **and** the conversation's `project_id`, and
+  files only for Project-Aware conversations (after the existing source-access check). Labels never
+  select a source. Idempotency compares the ordered `[sourceId, label]` signature. Retry copies the
+  snapshot and is refused when it contains files and the conversation is no longer Project-Aware.
+- **Search and send-time check (web).** `GET …/conversations/:id/mentions?q=&scope=all|task|note`
+  (content-read guards, read-only) returns at most 30 typed suggestions. Notes come from the
+  conversation, active tasks from the project, files from `listEligibleRepositoryFiles`: the
+  granted repository identity is verified, then the same `listWorkingSourceTree` +
+  `listIgnoredTrackedPaths` + core `classifyRepositoryCandidate` (shared with the worker, which
+  also shares `protectedRepositoryPrefixes`) produce eligible paths; untracked candidates must
+  `lstat` as regular files. Listings are cached for 10 s per project for typing; the send path
+  re-lists without the cache and refuses ineligible paths with the policy reason. No content is
+  read and no absolute path is returned.
+- **Execution (worker).** File snapshots become `plan.mentioned`, validated and read first by the
+  unchanged `retrieveRepositoryContext` with origin `mentioned` (new value of
+  `repositorySourceOrigins`), sharing its eligibility rechecks, no-follow descriptor reads,
+  per-file line/character limits and the 60,000-character excerpt budget. Refusals go to
+  `record.rejected` and are rendered as "Not supplied". The planning prompt is unchanged. A General
+  Chat turn carrying file snapshots fails before launch. Task and note snapshots are rendered in
+  the existing `<explicit_references trust="untrusted">` section; file snapshots there carry only
+  path and label. Instructions state that task references are information only.
+- **Native sessions.** `referenceSessionKey` replaces raw source IDs in `sent_reference_ids_json`:
+  messages/notes keep their ID (stored keys stay valid), tasks use `task:<id>:<updatedAt>` so an
+  edited task is sent again, and files have no key (re-read per message). Generation binding,
+  checkpoints, deltas and invalidation are unchanged.
+- **UI.** `composer-mentions.tsx` holds the autocomplete hook (debounced, abortable fetch),
+  the listbox (`role=listbox/option`, `aria-activedescendant` on the textarea, polite result
+  count) rendered by `FloatingMentionLayer` in a fixed `z-50` body portal anchored to the field
+  (repositioned on scroll, resize, visual-viewport and field size changes; theme tokens live on
+  `<html>`), so the footer's `overflow-y-auto` cannot clip it and the composer does not reflow, a mirror layer that highlights tokens behind a transparent textarea, chips and
+  `MentionedText`. Pure logic (trigger detection, insertion, token tracking, ranking, key actions)
+  lives in `lib/conversations/mentions.ts`. Mentions live in MessageComposer state beside the
+  draft; the caret is restored in a layout effect. `ReferencePreviews` renders task/file
+  provenance. Panel geometry, scroll ownership and theme tokens are unchanged.

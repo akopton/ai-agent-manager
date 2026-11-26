@@ -1032,3 +1032,51 @@ No scheduler, source-retrieval expansion, publication capability or shell permis
 - When a session is reset or the pilot is turned off, AI Agent Manager deletes the transcript file it created and reports the outcome. It does not claim complete erasure of provider-side or other copies.
 - The conversation header shows one context indicator. For an active native session, it shows Claude Code's reported tokens in use and the effective limit, with a percentage derived from those two values. It says when the value is estimated, stale, or read before the current reply. The compaction reserve and threshold are in the tooltip and settings. Otherwise it shows Unavailable. Accumulated token usage is never shown as occupancy.
 - Codex conversations always use fresh invocations.
+
+## 26. C5.3 — Unified context mentions for files, tasks and notes (2026-11-26)
+
+- The Chat composer offers inline mentions. Triggers: `@` searches files, tasks and notes; `#`
+  searches tasks; `&` searches saved notes. `/` is reserved for future chat commands and does
+  nothing yet. A trigger opens suggestions only at the start of the text, after whitespace or an
+  opening bracket, outside inline/fenced code, and while the typed query has no whitespace; e-mail
+  addresses, URLs (`…/#anchor`), `&&`, Markdown headings and code examples are left alone.
+- Suggestions filter as the operator types (names, partial paths, in-order characters), show the
+  kind (File/Task/Note) with an icon, plus the directory, task status or note number, and never
+  repeat an item. Arrow Up/Down move, Enter or Tab insert, Escape closes until the caret leaves
+  that trigger; pointer and touch selection work without moving focus. Ctrl/⌘+Enter still sends
+  and Shift+Enter still inserts a newline. The list floats on top of the page, anchored above
+  the field (below it when there is clearly more room there), so the composer layout does not
+  move and the composer's scroll area never clips it, including on narrow screens. Empty, loading, error, "more results" and limit states
+  are shown in the list.
+- Inserted tokens read naturally in the message: `@src/app.ts`, `#Fix login` and `&note-7`. Tasks
+  that share a title get a short ID (`#Refactor auth [1a2b3c4d]`). Selected tokens are highlighted
+  in the field and listed as removable chips. A mention exists only while its exact token is in
+  the text: editing or deleting the token removes the structured reference, retyping the text does
+  not restore it, and removing a chip removes its token. Several mentions per message are allowed;
+  references and mentions together are limited to five.
+- A mention is a structured reference (kind, stable ID or repository-relative path, label). The
+  label is display text only. The server resolves the identity in the conversation's project
+  (tasks) or conversation (notes) and refuses unavailable, foreign or deleted sources with an
+  actionable error before anything is stored. Mentioning a task never creates, edits, queues or
+  starts it.
+- Task and note mentions reuse the existing reference snapshots and limits (20,000 characters
+  each, 30,000 together) and work in General and Project-Aware Chat. A task snapshot holds its
+  title, status, prompt and modification time as of sending. Existing Reference buttons are
+  unchanged; a note cannot be both referenced and mentioned in one message.
+- File mentions need Project-Aware Chat **and** the project's current source-sharing permission.
+  Otherwise the suggestions explain why files are unavailable and a send is refused with the
+  same explanation. Only eligible working-tree files are offered (the Project-Aware path, ignore,
+  sensitivity, type and size rules; no symlinks, directories or paths outside the repository).
+  Eligibility is checked again on send and again before reading. Only the path is stored. The
+  content is read for each reply attempt as a bounded excerpt with the existing repository limits;
+  Sources under the reply mark the file "mentioned by you", show partial excerpts, and list
+  mentioned files that were not supplied with the reason. The model is told about files that were
+  not supplied.
+- Sent messages keep their text and show the mention tokens highlighted; the provenance list names
+  each file, task and note. Reopening the conversation shows the same.
+- Native sessions: a task or note snapshot is sent to a session once and again only if the task
+  was edited; mentioned files are re-read for every message that mentions them. Retry, Stop,
+  invalidation and source-consent rules are unchanged. Removing a mention or editing a message
+  never removes content already transmitted to the provider.
+- Out of scope: folder, symbol and Git-diff mentions, slash commands, autonomous repository
+  browsing, provider-native tools and new task-management actions.

@@ -5,6 +5,7 @@ import {
 import { AlertCircle, Bot, Loader2, MessagesSquare, OctagonX } from 'lucide-react';
 import { conversationReferenceLimits, type ConversationMessage } from '@ai-agent-manager/core';
 
+import { MentionedText } from '@/components/conversations/composer-mentions';
 import { MarkdownContent } from '@/components/conversations/markdown-content';
 import { ReplySources } from '@/components/conversations/reply-sources';
 import { ReplyTaskActions } from '@/components/conversations/reply-task-actions';
@@ -199,7 +200,12 @@ export const ConversationHistory = ({
                 </span>
               </header>
               <ReferencePreviews references={entry.turn?.references ?? []} />
-              <p className="text-sm leading-6 break-words whitespace-pre-wrap">{message.content}</p>
+              <p className="text-sm leading-6 break-words whitespace-pre-wrap">
+                <MentionedText
+                  text={message.content}
+                  tokens={(entry.turn?.references ?? []).flatMap((item) => item.label ?? [])}
+                />
+              </p>
               <footer className="mt-3 border-t pt-2">
                 <ReferenceButton
                   source={{

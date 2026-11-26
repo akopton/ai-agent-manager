@@ -5,7 +5,10 @@ import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { nativeSessionDisclosure, parseContextMeasurement } from '@ai-agent-manager/core';
 import {
+  createTask,
   findConversationTurn,
+  sendConversationMessage,
+  updateTask,
   getNativeSessionView,
   findProjectConversation,
   listConversationMessages,
@@ -579,5 +582,121 @@ test('Codex conversations stay on the fresh-invocation path even with a stored o
     assert.ok(invocation.args.includes('--ephemeral'));
     assert.deepEqual(generations(fixture, conversationId), []);
     assert.equal(fake.invocations().length, 0);
+  });
+});
+
+test('C5.3: a mentioned task enters a session once, and again only after an edit', async () => {
+  await withNative(async (fixture, fake) => {
+    const conversationId = fixture.conversation('claude');
+    enableNative(fixture, conversationId);
+    const task = createTask(fixture.db, {
+      id: randomUUID(),
+      input: {
+        projectId: fixture.projectId,
+        title: 'Fix login',
+        prompt: 'BODY_V1',
+        agentRuntime: 'claude',
+      },
+      now: 1_000,
+    });
+    const sendMention = (content: string) =>
+      sendConversationMessage(fixture.db, {
+        scope: scope(fixture, conversationId),
+        messageId: randomUUID(),
+        turnId: randomUUID(),
+        input: {
+          requestId: randomUUID(),
+          content,
+          mentions: [{ kind: 'task', id: task.id, label: '#Fix login' }],
+        },
+        now: Date.now(),
+      }).turn.id;
+    const service = nativeService(fixture, fake);
+    await service.start();
+    try {
+      for (const text of ['First #Fix login', 'Again #Fix login']) {
+        assert.equal(
+          await fixture.waitForTurn(sendMention(text), ['completed', 'failed']),
+          'completed',
+        );
+      }
+      updateTask(fixture.db, { id: task.id, input: { prompt: 'BODY_V2' }, now: 2_000 });
+      assert.equal(
+        await fixture.waitForTurn(sendMention('Edited #Fix login'), ['completed', 'failed']),
+        'completed',
+      );
+    } finally {
+      await service.stop();
+    }
+    const [create, repeat, edited] = fake.invocations();
+    assert.match(create?.message ?? '', /BODY_V1/);
+    assert.doesNotMatch(repeat?.message ?? '', /BODY_V1/);
+    assert.match(repeat?.message ?? '', /already provided earlier in this session/);
+    assert.match(edited?.message ?? '', /BODY_V2/);
+    assert.equal(generations(fixture, conversationId).length, 1);
+  });
+});
+
+test('C5.3: Stop then Retry of a message with a mentioned task reseeds the snapshot once', async () => {
+  await withNative(async (fixture, fake) => {
+    const conversationId = fixture.conversation('claude');
+    enableNative(fixture, conversationId);
+    const task = createTask(fixture.db, {
+      id: randomUUID(),
+      input: {
+        projectId: fixture.projectId,
+        title: 'Fix login',
+        prompt: 'SNAPSHOT_BODY',
+        agentRuntime: 'claude',
+      },
+      now: 1_000,
+    });
+    const service = nativeService(fixture, fake);
+    await service.start();
+    try {
+      const first = fixture.send(conversationId, 'Seed question');
+      assert.equal(await fixture.waitForTurn(first.turnId, ['completed', 'failed']), 'completed');
+      fake.setModes(['reply', 'hang', 'reply']);
+      const stopped = sendConversationMessage(fixture.db, {
+        scope: scope(fixture, conversationId),
+        messageId: randomUUID(),
+        turnId: randomUUID(),
+        input: {
+          requestId: randomUUID(),
+          content: 'Plan #Fix login',
+          mentions: [{ kind: 'task', id: task.id, label: '#Fix login' }],
+        },
+        now: Date.now(),
+      }).turn;
+      await waitFor(
+        () => fake.invocations().length === 2 && turnRow(fixture, stopped.id).pid !== null,
+        'the mention turn to start',
+      );
+      requestConversationTurnStop(fixture.db, {
+        scope: scope(fixture, conversationId),
+        turnId: stopped.id,
+        now: Date.now(),
+      });
+      assert.equal(await fixture.waitForTurn(stopped.id, ['cancelled']), 'cancelled');
+      // The task changes after sending; Retry uses the stored snapshot, not the live task.
+      updateTask(fixture.db, { id: task.id, input: { prompt: 'LIVE_BODY' }, now: 2_000 });
+      const retry = retryConversationTurn(fixture.db, {
+        scope: scope(fixture, conversationId),
+        turnId: stopped.id,
+        newTurnId: randomUUID(),
+        input: { requestId: randomUUID() },
+        now: Date.now(),
+      });
+      assert.equal(retry.turn.referencesJson, stopped.referencesJson);
+      assert.equal(await fixture.waitForTurn(retry.turn.id, ['completed', 'failed']), 'completed');
+    } finally {
+      await service.stop();
+    }
+    const [, current] = generations(fixture, conversationId);
+    assert.equal(current?.generation, 2);
+    const retryLaunch = fake.invocations().at(-1);
+    assert.match(retryLaunch?.message ?? '', /<instructions>/);
+    assert.equal((retryLaunch?.message ?? '').split('SNAPSHOT_BODY').length - 1, 1);
+    assert.doesNotMatch(retryLaunch?.message ?? '', /LIVE_BODY/);
   });
 });

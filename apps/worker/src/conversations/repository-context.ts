@@ -1,8 +1,6 @@
-import { isAbsolute, relative, resolve } from 'node:path';
 import {
+  classifyRepositoryCandidate,
   classifyRepositoryContent,
-  classifyRepositoryPath,
-  classifyUntrackedRepositoryPath,
   extractSearchTerms,
   isDocumentationPath,
   isRepositoryRelativePath,
@@ -20,6 +18,7 @@ import {
 import {
   listIgnoredTrackedPaths,
   listWorkingSourceTree,
+  protectedRepositoryPrefixes,
   readWorkingSource,
   resolveWorkingSourceSnapshot,
   verifyWorkingSourceSnapshot,
@@ -56,6 +55,8 @@ export type RepositoryContextPlan = {
   files: RequestedRepositoryFile[];
   searches: string[];
   ignored: string[];
+  /** C5.3: files the operator mentioned; validated and read first, before model choices. */
+  mentioned?: readonly string[];
 };
 
 export type RetrievedRepositoryContext = {
@@ -144,37 +145,13 @@ export const prepareRepositoryContext = async ({
       'The checkout or Git directory was replaced; review and allow source sharing again.',
     );
   }
-  const protectedPrefixes = excludedRoots
-    .filter((path) => path !== '')
-    .map((path) => {
-      const fromRoot = relative(snapshot.root.toLowerCase(), resolve(path).toLowerCase());
-      const toRoot = relative(resolve(path).toLowerCase(), snapshot.root.toLowerCase());
-      if (toRoot === '' || (!isAbsolute(toRoot) && toRoot !== '..' && !toRoot.startsWith('../'))) {
-        throw new SourceContextError(
-          'repository_unavailable',
-          'The checkout is inside a managed resource root.',
-        );
-      }
-      return fromRoot;
-    })
-    .filter((path) => !isAbsolute(path) && path !== '..' && !path.startsWith('../'));
+  const protectedPrefixes = protectedRepositoryPrefixes(snapshot.root, excludedRoots);
   const tree = await listWorkingSourceTree(snapshot, { maxEntries: limits.maxTreeEntries });
   const ignored = await listIgnoredTrackedPaths(snapshot);
   const eligible = new Map<string, SourceTreeEntry>();
   const excluded = new Map<string, RepositoryPathExclusionReason>();
   for (const entry of tree.files) {
-    const reason =
-      (protectedPrefixes.some(
-        (prefix) =>
-          entry.path.toLowerCase() === prefix || entry.path.toLowerCase().startsWith(`${prefix}/`),
-      )
-        ? 'build_output'
-        : null) ??
-      (entry.tracking === 'untracked'
-        ? classifyUntrackedRepositoryPath(entry.path)
-        : classifyRepositoryPath(entry.path)) ??
-      (ignored.has(entry.path) ? 'gitignored' : null) ??
-      (entry.size > limits.maxFileBytes ? 'too_large' : null);
+    const reason = classifyRepositoryCandidate(entry, { ignored, protectedPrefixes });
     if (reason === null) eligible.set(entry.path, entry);
     else excluded.set(entry.path, reason);
   }
@@ -430,7 +407,11 @@ export const retrieveRepositoryContext = async (
     return true;
   };
 
-  for (const request of plan.files) {
+  const requests: { path: string; startLine?: number; endLine?: number; mentioned: boolean }[] = [
+    ...(plan.mentioned ?? []).map((path) => ({ path, mentioned: true })),
+    ...plan.files.map((request) => ({ ...request, mentioned: false })),
+  ];
+  for (const request of requests) {
     if (!isRepositoryRelativePath(request.path)) {
       reject(request.path.slice(0, 200), repositoryPathExclusionLabels.invalid_path);
       continue;
@@ -463,7 +444,7 @@ export const retrieveRepositoryContext = async (
       file.lines,
       start,
       end,
-      plan.selection === 'fallback' ? 'fallback' : 'requested',
+      request.mentioned ? 'mentioned' : plan.selection === 'fallback' ? 'fallback' : 'requested',
     );
   }
 

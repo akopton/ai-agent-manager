@@ -57,6 +57,7 @@ const originLabels: Readonly<Record<RepositoryContextRecord['sources'][number]['
     requested: 'chosen by the AI',
     search: 'search match',
     fallback: 'keyword search',
+    mentioned: 'mentioned by you',
   };
 
 /** The compact Sources list of a project-aware reply, from its retrieval record. */

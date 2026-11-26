@@ -3,6 +3,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { Quote, X } from 'lucide-react';
 import { conversationReferenceLimits, type ConversationMessage } from '@ai-agent-manager/core';
+import { MentionKindIcon } from '@/components/conversations/composer-mentions';
 import { Button } from '@/components/ui/button';
 import { messageAnchor } from '@/lib/conversations/proposals';
 
@@ -120,6 +121,17 @@ export const ReferenceButton = ({
   );
 };
 
+const sourceName = (item: ReferencePreview): string =>
+  item.kind === 'note'
+    ? 'Saved note'
+    : item.kind === 'task'
+      ? 'Task'
+      : item.kind === 'file'
+        ? 'File'
+        : item.role === 'assistant'
+          ? 'AI reply'
+          : 'Your message';
+
 /** The same bounded quotation presentation for selected and already-sent provenance. */
 export const ReferencePreviews = ({
   references,
@@ -141,7 +153,16 @@ export const ReferencePreviews = ({
           className="flex min-w-0 items-start gap-2 rounded-md border bg-inset px-3 py-2"
         >
           <div className="min-w-0 flex-1">
-            {item.sourceAvailable === false ? (
+            {item.kind === 'task' || item.kind === 'file' ? (
+              // C5.3 mentions: the task text is a snapshot from sending; files list the path only.
+              <p className="flex min-w-0 items-center gap-1.5 font-medium">
+                <MentionKindIcon kind={item.kind} className="text-primary" />
+                <span className="min-w-0 truncate">
+                  {sourceName(item)} · {item.label ?? item.preview}
+                  {item.kind === 'task' && item.detail !== undefined ? ` · ${item.detail}` : ''}
+                </span>
+              </p>
+            ) : item.sourceAvailable === false ? (
               <p className="font-medium text-muted-foreground">
                 {item.kind === 'note' ? 'Saved note' : 'Message'} · Source unavailable ·{' '}
                 {onRemove ? 'Remove before sending' : 'Snapshot retained'}
@@ -155,18 +176,23 @@ export const ReferencePreviews = ({
                 }
                 className="rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {item.kind === 'note'
-                  ? 'Saved note'
-                  : item.role === 'assistant'
-                    ? 'AI reply'
-                    : 'Your message'}{' '}
-                · View source
+                {sourceName(item)}
+                {item.label === undefined ? '' : ` ${item.label}`} · View source
               </a>
             )}
-            <p className="line-clamp-2 break-words whitespace-pre-wrap">
-              {item.preview}
-              {item.preview.length === conversationReferenceLimits.previewCharacters ? '…' : ''}
-            </p>
+            {item.kind === 'file' ? (
+              <p className="break-words text-muted-foreground">
+                Read from the working tree when the reply runs. Sources under the reply show the
+                excerpt that was shared.
+              </p>
+            ) : (
+              <p className="line-clamp-2 break-words whitespace-pre-wrap">
+                {item.kind === 'task'
+                  ? item.preview.slice(item.preview.indexOf('\n') + 1)
+                  : item.preview}
+                {item.preview.length === conversationReferenceLimits.previewCharacters ? '…' : ''}
+              </p>
+            )}
           </div>
           {onRemove ? (
             <Button
@@ -174,7 +200,7 @@ export const ReferencePreviews = ({
               variant="ghost"
               size="sm"
               disabled={disabled}
-              aria-label={`Remove reference to ${item.kind === 'note' ? 'saved note' : item.role === 'assistant' ? 'AI reply' : 'your message'}`}
+              aria-label={`Remove reference to ${sourceName(item) === 'AI reply' ? 'AI reply' : sourceName(item).toLowerCase()}`}
               onClick={() => onRemove(item.sourceId)}
             >
               <X aria-hidden="true" />

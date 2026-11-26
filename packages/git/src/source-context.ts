@@ -1,5 +1,6 @@
 import { GitCommandError } from './errors.js';
 import { createHash } from 'node:crypto';
+import { isAbsolute, relative, resolve } from 'node:path';
 import {
   directoryIdentity,
   readWorkingTreeFile,
@@ -79,6 +80,29 @@ export const sourceSnapshotIdentity = (
     common: `${snapshot.directories.common.dev}:${snapshot.directories.common.ino}`,
   };
 };
+
+/**
+ * Lower-cased repository-relative prefixes of application-managed roots inside the checkout,
+ * excluded even if their Git metadata was removed. Refuses a checkout inside a managed root.
+ */
+export const protectedRepositoryPrefixes = (
+  checkoutRoot: string,
+  excludedRoots: readonly string[],
+): string[] =>
+  excludedRoots
+    .filter((path) => path !== '')
+    .map((path) => {
+      const fromRoot = relative(checkoutRoot.toLowerCase(), resolve(path).toLowerCase());
+      const toRoot = relative(resolve(path).toLowerCase(), checkoutRoot.toLowerCase());
+      if (toRoot === '' || (!isAbsolute(toRoot) && toRoot !== '..' && !toRoot.startsWith('../'))) {
+        throw new SourceContextError(
+          'repository_unavailable',
+          'The checkout is inside a managed resource root.',
+        );
+      }
+      return fromRoot;
+    })
+    .filter((path) => !isAbsolute(path) && path !== '..' && !path.startsWith('../'));
 
 /** Resolves HEAD and pins checkout/Git directory identities for working-tree reads. */
 export const resolveWorkingSourceSnapshot = async (expected: {

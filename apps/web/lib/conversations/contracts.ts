@@ -5,7 +5,7 @@ import {
   conversationContextModeSchema,
   updateConversationNoteInputSchema,
   conversationNoteRevisionInputSchema,
-  conversationReferenceSnapshotSchema,
+  conversationMentionLabelMaxLength,
   conversationReferenceLimits,
   conversationTurnStageSchema,
   projectSourceAccessInputSchema,
@@ -77,12 +77,19 @@ export const conversationListResponseSchema = z.object({
 
 export const conversationResponseSchema = z.object({ conversation: conversationSchema });
 
-export const conversationReferencePreviewSchema = conversationReferenceSnapshotSchema
-  .pick({ sourceId: true, kind: true, role: true })
-  .extend({
-    preview: z.string().max(conversationReferenceLimits.previewCharacters),
-    sourceAvailable: z.boolean().optional(),
-  });
+/**
+ * A bounded presentation of a selected or sent reference. `role` applies to messages and notes;
+ * `label` is the inline mention token (C5.3); `detail` is a file path or task status.
+ */
+export const conversationReferencePreviewSchema = z.object({
+  sourceId: z.string().min(1).max(1_010),
+  kind: z.enum(['chat', 'note', 'task', 'file']),
+  role: z.enum(['user', 'assistant']).optional(),
+  label: z.string().max(conversationMentionLabelMaxLength).optional(),
+  detail: z.string().max(conversationReferenceLimits.previewCharacters).optional(),
+  preview: z.string().max(conversationReferenceLimits.previewCharacters),
+  sourceAvailable: z.boolean().optional(),
+});
 export type ConversationReferencePreview = z.infer<typeof conversationReferencePreviewSchema>;
 
 /** One request for an AI reply, as the UI shows it. Never contains the prompt. */

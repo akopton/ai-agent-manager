@@ -1,6 +1,14 @@
 'use client';
 
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type SyntheticEvent,
+} from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Loader2, NotebookPen, Send } from 'lucide-react';
@@ -11,6 +19,14 @@ import {
 } from '@ai-agent-manager/core';
 
 import {
+  FloatingMentionLayer,
+  MentionChips,
+  MentionHighlight,
+  MentionSuggestionList,
+  optionId,
+  useMentionAutocomplete,
+} from '@/components/conversations/composer-mentions';
+import {
   ReferencePreviews,
   useReferenceDraft,
 } from '@/components/conversations/conversation-references';
@@ -19,10 +35,19 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/input';
 import { requestJson, type ClientError } from '@/lib/projects/api-client';
+import { cn } from '@/lib/utils';
 import {
   conversationMessageResponseSchema,
   sendConversationMessageResponseSchema,
 } from '@/lib/conversations/contracts';
+import {
+  insertMention,
+  mentionKeyAction,
+  reconcileMentions,
+  removeMentionToken,
+  toMentionInput,
+  type DraftMention,
+} from '@/lib/conversations/mentions';
 
 type ComposerMode = 'chat' | 'note';
 
@@ -62,6 +87,20 @@ export const MessageComposer = ({
   const requestSignature = useRef<string | null>(null);
   const fieldId = useId();
   const [content, setContent] = useState('');
+  // C5.3: structured mentions; each one exists only while its exact token is in the text.
+  const [mentions, setMentions] = useState<DraftMention[]>([]);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  // Caret to restore right after an inserted or removed mention is committed, before the next
+  // keystroke is handled (an animation frame would race fast typing).
+  const pendingCaret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const caret = pendingCaret.current;
+    const field = fieldRef.current;
+    if (caret === null || field === null) return;
+    pendingCaret.current = null;
+    field.focus();
+    field.setSelectionRange(caret, caret);
+  }, [content]);
   const [error, setError] = useState<ClientError | null>(null);
   const [pending, setPending] = useState(false);
   const requestId = useRef<string | null>(null);
@@ -72,6 +111,82 @@ export const MessageComposer = ({
   const tooLong = length > conversationMessageMaxLength;
   const chat = mode === 'chat';
   const blocked = turnActive || (chat && (!aiEnabled || proposalsActive));
+  const autocomplete = useMentionAutocomplete({
+    projectId,
+    conversationId,
+    enabled: chat && !pending,
+  });
+  const referenceCount = referenceDraft.references.length + mentions.length;
+  const limitReached = referenceCount >= conversationReferenceLimits.count;
+  // Notes already attached with Reference are not offered again.
+  const suggestions = autocomplete.items.filter(
+    (item) =>
+      !(
+        item.kind === 'note' &&
+        referenceDraft.references.some((reference) => reference.sourceId === item.id)
+      ),
+  );
+  const listId = `${fieldId}-mentions`;
+  const sharedContent = [
+    ...(referenceDraft.references.some((item) => item.kind === 'note') ||
+    mentions.some((item) => item.kind === 'note')
+      ? ['note']
+      : []),
+    ...(mentions.some((item) => item.kind === 'task') ? ['task'] : []),
+  ];
+  const sharingNotice =
+    [
+      ...(sharedContent.length === 0
+        ? []
+        : [
+            `Referenced ${sharedContent.join(' and ')} content will be shared with ${target} when you send this message.`,
+          ]),
+      ...(mentions.some((item) => item.kind === 'file')
+        ? ['Mentioned files are re-checked and shared as bounded excerpts when the reply runs.']
+        : []),
+    ].join(' ') || null;
+  const listOpen = autocomplete.open && autocomplete.trigger !== null;
+
+  const changeText = (text: string, caret: number | null) => {
+    setContent(text);
+    setMentions((current) => reconcileMentions(text, current));
+    autocomplete.update(text, caret);
+  };
+
+  const selectSuggestion = (index: number) => {
+    const item = suggestions[index];
+    const trigger = autocomplete.trigger;
+    if (item === undefined || trigger === null) return;
+    const existing = mentions.find(
+      (mention) => mention.kind === item.kind && mention.id === item.id,
+    );
+    if (existing === undefined && limitReached) return;
+    const label = existing?.label ?? item.label;
+    const next = insertMention(content, trigger, label);
+    setContent(next.text);
+    setMentions((current) =>
+      reconcileMentions(next.text, existing === undefined ? [...current, item] : current),
+    );
+    if (requestId.current !== null) requestId.current = null;
+    setError(null);
+    autocomplete.reset();
+    pendingCaret.current = next.caret;
+  };
+
+  const removeMention = (mention: DraftMention) => {
+    const text = removeMentionToken(content, mention.label);
+    // Only a changed text commits, so only then is a caret restore pending.
+    if (text !== content) pendingCaret.current = fieldRef.current?.selectionStart ?? text.length;
+    else fieldRef.current?.focus();
+    setContent(text);
+    setMentions((current) =>
+      reconcileMentions(
+        text,
+        current.filter((item) => !(item.kind === mention.kind && item.id === mention.id)),
+      ),
+    );
+    autocomplete.reset();
+  };
 
   const submit = async () => {
     if (submitting.current || blocked) {
@@ -94,7 +209,9 @@ export const MessageComposer = ({
       return;
     }
     const referenceIds = chat ? referenceDraft.references.map((item) => item.sourceId) : [];
-    const signature = JSON.stringify({ content, referenceIds });
+    // Labels are display text; the server resolves identities within this project/conversation.
+    const mentionInputs = chat ? reconcileMentions(content, mentions).map(toMentionInput) : [];
+    const signature = JSON.stringify({ content, referenceIds, mentionInputs });
     if (requestSignature.current !== signature) requestId.current = null;
     requestSignature.current = signature;
     requestId.current ??= crypto.randomUUID();
@@ -103,7 +220,11 @@ export const MessageComposer = ({
     setPending(true);
     if (chat) referenceDraft.lock(true);
     const base = `/api/projects/${projectId}/conversations/${conversationId}`;
-    const body = { requestId: requestId.current, content, ...(chat ? { referenceIds } : {}) };
+    const body = {
+      requestId: requestId.current,
+      content,
+      ...(chat ? { referenceIds, mentions: mentionInputs } : {}),
+    };
     const response = chat
       ? await requestJson('POST', `${base}/turns`, sendConversationMessageResponseSchema, body)
       : await requestJson('POST', `${base}/messages`, conversationMessageResponseSchema, body);
@@ -117,6 +238,8 @@ export const MessageComposer = ({
     }
     requestId.current = null;
     setContent('');
+    setMentions([]);
+    autocomplete.reset();
     if (chat) {
       referenceDraft.clear();
       onSent?.();
@@ -130,6 +253,29 @@ export const MessageComposer = ({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (listOpen && !event.nativeEvent.isComposing) {
+      const action = mentionKeyAction(event, autocomplete.active, suggestions.length);
+      if (action.type === 'close') {
+        event.preventDefault();
+        autocomplete.dismiss();
+        return;
+      }
+      if (action.type === 'move') {
+        event.preventDefault();
+        autocomplete.setActive(action.index);
+        return;
+      }
+      if (action.type === 'select') {
+        event.preventDefault();
+        selectSuggestion(action.index);
+        return;
+      }
+      // While suggestions are still loading, Tab must not move focus away mid-mention.
+      if (event.key === 'Tab' && !event.shiftKey && autocomplete.loading) {
+        event.preventDefault();
+        return;
+      }
+    }
     if (
       event.key === 'Enter' &&
       (event.metaKey || event.ctrlKey) &&
@@ -167,37 +313,91 @@ export const MessageComposer = ({
               References are shared only when you send.
             </p>
           ) : null}
-          {referenceDraft.references.some((item) => item.kind === 'note') ? (
-            <p className="text-xs text-warning">
-              Referenced note content will be shared with {target} when you send this message.
-            </p>
+          {sharingNotice === null ? null : <p className="text-xs text-warning">{sharingNotice}</p>}
+          <MentionChips mentions={mentions} disabled={pending} onRemove={removeMention} />
+          {listOpen && autocomplete.trigger !== null ? (
+            <FloatingMentionLayer anchorRef={fieldRef}>
+              <MentionSuggestionList
+                id={listId}
+                scope={autocomplete.trigger.scope}
+                items={suggestions}
+                active={autocomplete.active}
+                loading={autocomplete.loading}
+                error={autocomplete.error}
+                files={autocomplete.files}
+                truncated={autocomplete.truncated}
+                limitReached={limitReached}
+                onHover={autocomplete.setActive}
+                onSelect={selectSuggestion}
+              />
+            </FloatingMentionLayer>
           ) : null}
         </>
       ) : null}
-      <Textarea
-        id={`${fieldId}-content`}
-        name="content"
-        disabled={pending}
-        value={content}
-        onChange={(event) => {
-          setContent(event.target.value);
-          if (requestId.current !== null) {
-            // Edited text is a new submission.
-            requestId.current = null;
+      <div className="relative">
+        {chat && mentions.length > 0 ? (
+          <MentionHighlight
+            text={content}
+            tokens={mentions.map((item) => item.label)}
+            fieldRef={fieldRef}
+          />
+        ) : null}
+        <Textarea
+          ref={fieldRef}
+          id={`${fieldId}-content`}
+          name="content"
+          disabled={pending}
+          value={content}
+          onChange={(event) => {
+            changeText(event.target.value, event.target.selectionStart);
+            if (requestId.current !== null) {
+              // Edited text is a new submission.
+              requestId.current = null;
+            }
+            setError(null);
+          }}
+          onSelect={(event: SyntheticEvent<HTMLTextAreaElement>) => {
+            if (!chat) return;
+            const field = event.currentTarget;
+            autocomplete.update(
+              field.value,
+              field.selectionStart === field.selectionEnd ? field.selectionStart : null,
+            );
+          }}
+          onBlur={() => autocomplete.reset()}
+          onKeyDown={handleKeyDown}
+          rows={chat ? 2 : 4}
+          className={cn(
+            chat ? 'max-h-[30dvh] min-h-20 resize-y' : 'max-h-[50dvh] min-h-28 resize-y',
+            chat && mentions.length > 0 && 'relative bg-transparent [scrollbar-gutter:stable]',
+          )}
+          placeholder={
+            chat
+              ? 'Ask a question, describe a goal or paste context to plan… Type @ to mention files, tasks or notes.'
+              : 'Write down a question, an idea or context for yourself…'
           }
-          setError(null);
-        }}
-        onKeyDown={handleKeyDown}
-        rows={chat ? 2 : 4}
-        className={chat ? 'max-h-[30dvh] min-h-20 resize-y' : 'max-h-[50dvh] min-h-28 resize-y'}
-        placeholder={
-          chat
-            ? 'Ask a question, describe a goal or paste context to plan…'
-            : 'Write down a question, an idea or context for yourself…'
-        }
-        aria-invalid={tooLong || error !== null}
-        aria-describedby={`${fieldId}-hint${error === null ? '' : ` ${fieldId}-error`}`}
-      />
+          aria-invalid={tooLong || error !== null}
+          aria-describedby={`${fieldId}-hint${error === null ? '' : ` ${fieldId}-error`}`}
+          {...(chat
+            ? {
+                'aria-autocomplete': 'list' as const,
+                ...(listOpen ? { 'aria-controls': listId } : {}),
+                ...(listOpen && suggestions.length > 0
+                  ? { 'aria-activedescendant': optionId(listId, autocomplete.active) }
+                  : {}),
+              }
+            : {})}
+        />
+      </div>
+      {chat ? (
+        <p role="status" aria-live="polite" className="sr-only">
+          {listOpen && !autocomplete.loading
+            ? suggestions.length === 0
+              ? 'No suggestions.'
+              : `${suggestions.length} suggestion${suggestions.length === 1 ? '' : 's'}. Use the arrow keys to choose and Enter to insert.`
+            : ''}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p
           id={`${fieldId}-hint`}
@@ -205,7 +405,10 @@ export const MessageComposer = ({
         >
           {chat ? (
             aiEnabled ? (
-              <>Notes are private unless explicitly referenced. </>
+              <>
+                Notes are private unless explicitly referenced. Type @ for files, tasks and notes, #
+                for tasks, &amp; for notes.{' '}
+              </>
             ) : (
               <>
                 AI replies are off.{' '}

@@ -828,3 +828,22 @@ Chat stays separate from task execution: a conversation can never queue, start, 
   conversation Settings, and repeat Safari/touch/virtual-keyboard/zoom/short-window checks. Existing
   migration 0016 is still required for C5.2a; C5.2c adds no migration. The operator database was not
   migrated. No commit or push was made.
+
+**C5.3 — Unified context mentions (2026-11-26):**
+
+- Decision: mentions extend the UI-04D reference snapshots instead of adding a second store.
+  Notes resolve through the existing resolver; tasks and files are new snapshot kinds in the same
+  `references_json`. No migration.
+- Decision: file mentions store only the path and are read by the existing guarded Project-Aware
+  retrieval at execution, so no repository content is persisted in SQLite and every eligibility,
+  symlink, ignore and size rule applies once more before reading. Consequence: file mentions are
+  unavailable in General Chat, and Retry re-reads current file content (consistent with existing
+  Project-Aware Retry), while task/note Retry uses the stored snapshot.
+- Interpretation: "notes of the current project" is implemented as saved notes of the current
+  conversation, because notes are conversation-scoped and shared only by explicit reference in
+  that conversation. Cross-conversation note mentions would need a deliberate privacy decision.
+- Native sessions dedupe by `referenceSessionKey`; existing stored note/message keys stay valid.
+- Browser QA (production build, headless Chrome via playwright-core, disposable data root and
+  repository, no worker) found and fixed two keyboard issues before hand-off: a caret race when
+  typing immediately after inserting a mention, and Tab leaving the field while suggestions were
+  still loading.

@@ -416,6 +416,7 @@ export {
 } from './task-proposal.js';
 export {
   classifyRepositoryContent,
+  classifyRepositoryCandidate,
   classifyRepositoryPath,
   classifyUntrackedRepositoryPath,
   composeContextPlanningPrompt,
@@ -466,8 +467,23 @@ export {
   conversationReferenceIdsSchema,
   conversationReferenceSnapshotSchema,
   conversationReferenceSnapshotsSchema,
+  conversationMentionIdentity,
+  conversationMentionInputSchema,
+  conversationMentionLabelMaxLength,
+  conversationMentionTriggers,
+  conversationMentionsSchema,
+  conversationFileReferenceSnapshotSchema,
+  conversationMessageReferenceSnapshotSchema,
+  conversationTaskReferenceSnapshotSchema,
+  fileReferenceSourceId,
+  referenceContentCharacters,
+  referencePreviewText,
+  referenceSessionKey,
+  repositoryFilePathSchema,
   referenceContextInstruction,
   renderConversationReferences,
+  type ConversationMentionInput,
+  type ConversationReferenceKind,
   type ConversationReferenceSnapshot,
 } from './conversation-reference.js';
 export * from './conversation-telemetry.js';

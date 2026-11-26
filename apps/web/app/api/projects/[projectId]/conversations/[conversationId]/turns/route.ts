@@ -20,7 +20,12 @@ export const POST = async (request: Request, { params }: RouteContext): Promise<
   }
   try {
     const { projectId, conversationId } = await params;
-    const result = sendProjectConversationMessage(getDatabase(), projectId, conversationId, data);
+    const result = await sendProjectConversationMessage(
+      getDatabase(),
+      projectId,
+      conversationId,
+      data,
+    );
     return jsonResponse(result, result.created ? 202 : 200);
   } catch (error) {
     return handleRouteError(error);

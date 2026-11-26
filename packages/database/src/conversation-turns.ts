@@ -1,4 +1,8 @@
-import { resolveConversationReferences } from './conversation-references.js';
+import {
+  referenceRequestSignature,
+  requireReferencesSupported,
+  resolveConversationReferences,
+} from './conversation-references.js';
 import {
   acceptConversationDisclosureInputSchema,
   activeConversationTurnStatuses,
@@ -20,6 +24,7 @@ import {
   type ConversationTurnStatus,
   type RetryConversationTurnInput,
   type SendConversationMessageInput,
+  conversationMentionIdentity,
 } from '@ai-agent-manager/core';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, max } from 'drizzle-orm';
 import { z } from 'zod';
@@ -231,7 +236,11 @@ export const sendConversationMessage = (
   if (!parsed.success) {
     throw invalidInput(parsed.error);
   }
-  const { requestId, content, referenceIds } = parsed.data;
+  const { requestId, content, referenceIds, mentions } = parsed.data;
+  const requestedSignature = JSON.stringify([
+    ...referenceIds.map((id) => [id, null]),
+    ...mentions.map((mention) => [conversationMentionIdentity(mention), mention.label]),
+  ]);
 
   return db.transaction((tx) => {
     const conversation = findScoped(tx, ids);
@@ -254,11 +263,9 @@ export const sendConversationMessage = (
         existing.kind !== 'chat' ||
         existing.content !== content ||
         turn === undefined ||
-        JSON.stringify(
-          conversationReferenceSnapshotsSchema
-            .parse(JSON.parse(turn.referencesJson))
-            .map((item) => item.sourceId),
-        ) !== JSON.stringify(referenceIds)
+        referenceRequestSignature(
+          conversationReferenceSnapshotsSchema.parse(JSON.parse(turn.referencesJson)),
+        ) !== requestedSignature
       ) {
         throw new ConversationError(
           'conversation_request_conflict',
@@ -289,7 +296,7 @@ export const sendConversationMessage = (
     if (hasActiveGeneration(tx, conversation.id)) {
       throw activeGenerationError();
     }
-    const references = resolveConversationReferences(tx, conversation.id, referenceIds);
+    const references = resolveConversationReferences(tx, conversation, referenceIds, mentions);
     const message = appendMessage(tx, conversation, {
       id: parsedMessageId.data,
       role: 'user',
@@ -424,14 +431,16 @@ export const retryConversationTurn = (
     if (hasActiveGeneration(tx, conversation.id)) {
       throw activeGenerationError();
     }
+    const references = conversationReferenceSnapshotsSchema.parse(
+      JSON.parse(source.referencesJson),
+    );
+    requireReferencesSupported(conversation, references);
     const turn = insertTurn(tx, conversation, {
       id: parsedNewTurnId.data,
       userMessageId: source.userMessageId,
       requestId: parsed.data.requestId,
       retryOfTurnId: source.id,
-      referencesJson: JSON.stringify(
-        conversationReferenceSnapshotsSchema.parse(JSON.parse(source.referencesJson)),
-      ),
+      referencesJson: JSON.stringify(references),
       now,
     });
     tx.update(conversations)

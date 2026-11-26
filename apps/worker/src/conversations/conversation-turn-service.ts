@@ -25,6 +25,7 @@ import {
   composeSourceTaskProposalPrompt,
   composeTaskProposalPrompt,
   composeNativeSessionDelta,
+  sessionReferenceKeys,
   conversationDisclosure,
   isNativeSessionPilotEnabled,
   measureClaudeContextUsage,
@@ -809,7 +810,7 @@ export const createConversationTurnService = (
           plan,
           prompt: full.prompt,
           modelId: claim.turn.requestedModelId,
-          sentReferenceIds: references.map((item) => item.sourceId),
+          sentReferenceIds: sessionReferenceKeys(references),
           manifestJson: JSON.stringify({
             ...full.manifest,
             nativeSession: {
@@ -997,6 +998,11 @@ export const createConversationTurnService = (
       );
       return;
     }
+    // C5.3: mentioned files are pinned in addition to the model's or fallback selection.
+    plan = {
+      ...plan,
+      mentioned: references.flatMap((item) => (item.kind === 'file' ? [item.path] : [])),
+    };
     const beforeReading = stoppedNow();
     if (beforeReading !== null) {
       finishTurn(turn.id, beforeReading);
@@ -1110,6 +1116,20 @@ export const createConversationTurnService = (
         references.filter((item) => item.kind === 'note' && claim.noteIds.includes(item.sourceId))
           .length,
     };
+    if (
+      claim.turn.contextMode !== 'project_aware' &&
+      references.some((item) => item.kind === 'file')
+    ) {
+      finish(
+        claim.turn.id,
+        failed({
+          errorCode: 'worker_error',
+          errorMessage:
+            'This message mentions repository files, which only Project-Aware Chat can include. Nothing was sent. Switch to Project-Aware Chat and send the message again.',
+        }),
+      );
+      return;
+    }
     const useNative = usesNativeSession(claim);
     if (claim.turn.contextMode === 'project_aware') {
       await runProjectAwareTurn(contextClaim, entry, references, useNative);
