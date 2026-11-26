@@ -30,7 +30,7 @@ const acceptedAt = new Date(Date.now() - 60_000).toISOString();
 
 const helpTexts: Record<AgentRuntime, string> = {
   claude:
-    '--disable-slash-commands --model --no-session-persistence --output-format --permission-mode --permission-prompts --print --restricted --safe-mode --strict-mcp-config --tools --verbose\n',
+    '--disable-slash-commands --model --no-session-persistence --output-format --permission-mode --permission-prompts --print --restricted --safe-mode --strict-mcp-config --tools --verbose --session-id --resume --input-format\n',
   codex:
     '--model --sandbox --ephemeral --skip-git-repo-check --ignore-user-config --ignore-rules --json\n',
 };
@@ -289,5 +289,87 @@ test('a tampered invocation or unknown CLI options are refused', async () => {
       setup.state,
     );
     assert.ok(unsupported.includes('conversation_profile_unsupported'));
+  });
+});
+
+// C5.2e — native sessions use their own profile; authorizations never cross variants.
+
+test('native sessions: own profile, no cross-variant launches, never for Codex', async () => {
+  await withFixtures(async (directory) => {
+    const setup = await setUp(directory);
+    const sessionId = randomUUID();
+    const turnId = randomUUID();
+    const native = prepareConversationTurn(setup.installation, {
+      turnId,
+      prompt: 'Plan it',
+      modelId: null,
+      scratchDirectory: setup.scratch,
+      nativeSession: { mode: 'create', sessionId },
+    });
+    assert.ok(native.ok, native.ok ? '' : native.message);
+    if (!native.ok) return;
+    const nativeInput = request(setup, {
+      turn: { turnId, prompt: 'Plan it' },
+      invocation: native.plan.invocation,
+      nativeSession: { mode: 'create', sessionId },
+    });
+    const decision = await authorizeConversationTurn(nativeInput, setup.state);
+    assert.ok(decision.authorized, decision.authorized ? '' : JSON.stringify(decision.denials));
+    if (!decision.authorized) return;
+    assert.equal(
+      decision.authorization.launchProfileId,
+      'claude-conversation-native-session-no-tools',
+    );
+    assert.ok(!decision.authorization.launchArguments.includes('--no-session-persistence'));
+    assert.ok(decision.authorization.invocation.arguments.includes('--session-id'));
+    // The native authorization does not start a fresh launch of the same turn.
+    const asFresh = await startConversationTurn({
+      installation: setup.installation,
+      request: { turnId, prompt: 'Plan it', modelId: null, scratchDirectory: setup.scratch },
+      authorization: decision.authorization,
+      emit: () => {},
+    });
+    assert.equal(asFresh.started, false);
+
+    // A fresh authorization does not start a native launch.
+    const fresh = request(setup);
+    const freshDecision = await authorizeConversationTurn(fresh, setup.state);
+    assert.ok(freshDecision.authorized);
+    if (!freshDecision.authorized) return;
+    const asNative = await startConversationTurn({
+      installation: setup.installation,
+      request: {
+        turnId: fresh.turn.turnId,
+        prompt: fresh.turn.prompt,
+        modelId: null,
+        scratchDirectory: setup.scratch,
+        nativeSession: { mode: 'create', sessionId: randomUUID() },
+      },
+      authorization: freshDecision.authorization,
+      emit: () => {},
+    });
+    assert.equal(asNative.started, false);
+    assert.equal(asNative.started ? '' : asNative.code, 'authorization_mismatch');
+
+    // A fresh invocation smuggled into a native request is refused by the gate.
+    assert.ok(
+      (
+        await denialCodes(
+          { ...request(setup), nativeSession: { mode: 'create', sessionId } },
+          setup.state,
+        )
+      ).length > 0,
+    );
+  });
+});
+
+test('native sessions: the gate refuses Codex', async () => {
+  await withFixtures(async (directory) => {
+    const setup = await setUp(directory, 'codex');
+    const codes = await denialCodes(
+      { ...request(setup), nativeSession: { mode: 'create', sessionId: randomUUID() } },
+      setup.state,
+    );
+    assert.deepEqual(codes, ['invocation_invalid']);
   });
 });

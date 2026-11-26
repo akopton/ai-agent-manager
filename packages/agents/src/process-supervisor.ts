@@ -9,8 +9,14 @@ export type SupervisedProcessSpec = {
   args: readonly string[];
   cwd: string;
   env: NodeJS.ProcessEnv;
-  /** Written to stdin, which is then closed. */
+  /** Written to stdin, which is then closed unless `keepStdinOpen` is set. */
   stdin: string;
+  /**
+   * C5.2e: keep stdin open after `stdin` so the caller can send follow-up lines (one control
+   * request) through `writeStdin` and must close it with `endStdin`. Stop, timeout and exit still
+   * close it.
+   */
+  keepStdinOpen?: boolean;
   timeoutMs?: number;
   /** Delay between SIGTERM and SIGKILL. */
   stopGraceMs: number;
@@ -41,6 +47,10 @@ export type ProcessExit = {
 export type SupervisedProcess = {
   pid: number | null;
   terminate: (reason: TerminationReason) => void;
+  /** Writes to an open stdin; ignored once stdin was closed or the process exited. */
+  writeStdin: (text: string) => void;
+  /** Closes stdin; idempotent. */
+  endStdin: () => void;
   exited: Promise<ProcessExit>;
 };
 
@@ -131,6 +141,7 @@ export const startSupervisedProcess = (
     } catch {
       // Already terminating; a failing hook cannot change the outcome.
     }
+    endStdin();
     signalGroup('SIGTERM');
     const escalation = setTimeout(() => signalGroup('SIGKILL'), spec.stopGraceMs);
     escalation.unref();
@@ -167,6 +178,16 @@ export const startSupervisedProcess = (
   });
   // The CLI may exit before reading the prompt; a broken pipe is not a supervisor error.
   child.stdin.on('error', () => undefined);
+  let stdinOpen = pid !== null;
+  const endStdin = (): void => {
+    if (!stdinOpen) return;
+    stdinOpen = false;
+    child.stdin.end();
+  };
+  const writeStdin = (text: string): void => {
+    if (!stdinOpen || mainExited) return;
+    child.stdin.write(text);
+  };
 
   if (spec.timeoutMs !== undefined) {
     const timeout = setTimeout(() => terminate('timeout'), spec.timeoutMs);
@@ -225,6 +246,7 @@ export const startSupervisedProcess = (
 
     child.once('exit', (exitCode, signal) => {
       mainExited = true;
+      stdinOpen = false;
       void (async () => {
         const lingeringProcesses = await reapGroup();
         await Promise.race([streamsClosed, delay(streamCloseTimeoutMs)]);
@@ -240,8 +262,13 @@ export const startSupervisedProcess = (
       'spawn',
       guard(() => hooks.onStarted(pid, processGroupId)),
     );
-    child.stdin.end(spec.stdin);
+    if (spec.keepStdinOpen === true) {
+      child.stdin.write(spec.stdin);
+    } else {
+      stdinOpen = false;
+      child.stdin.end(spec.stdin);
+    }
   }
 
-  return { pid, terminate, exited };
+  return { pid, terminate, writeStdin, endStdin, exited };
 };

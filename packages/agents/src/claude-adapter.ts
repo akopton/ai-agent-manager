@@ -1,3 +1,4 @@
+import { claudeContextUsageSchema, type ClaudeContextUsage } from '@ai-agent-manager/core';
 import { createProviderTelemetryMapper } from './provider-telemetry.js';
 import type { AgentOutputEvent } from './contract.js';
 import type { CliDefinition } from './discovery.js';
@@ -44,9 +45,50 @@ const definition: CliDefinition = {
     '--disable-slash-commands',
     '--no-session-persistence',
     '--safe-mode',
+    // C5.2e native sessions: stream-json input carries the `get_context_usage` control request.
+    '--input-format',
   ],
   // Location of Claude Code's own configuration and login; never API keys.
   environmentNames: ['CLAUDE_CONFIG_DIR'],
+};
+
+/** Request ID of the single `get_context_usage` control request a native-session turn sends. */
+export const claudeContextUsageRequestId = 'aam-context-usage';
+
+const nonNegativeInteger = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+
+/**
+ * Keeps only the numbers of a `get_context_usage` response (C5.2e). Category names, colours,
+ * memory files and grid rows are dropped. `null` when the totals are missing or malformed.
+ */
+export const projectClaudeContextUsage = (payload: unknown): ClaudeContextUsage | null => {
+  if (!isRecord(payload)) return null;
+  const categories = Array.isArray(payload.categories) ? payload.categories.filter(isRecord) : [];
+  const buffer = categories.find((category) => stringField(category, 'kind') === 'buffer');
+  const apiUsage = isRecord(payload.apiUsage) ? payload.apiUsage : null;
+  const parts =
+    apiUsage === null
+      ? null
+      : [
+          nonNegativeInteger(apiUsage.input_tokens),
+          nonNegativeInteger(apiUsage.cache_creation_input_tokens),
+          nonNegativeInteger(apiUsage.cache_read_input_tokens),
+        ];
+  const parsed = claudeContextUsageSchema.safeParse({
+    totalTokens: payload.totalTokens,
+    maxTokens: payload.maxTokens,
+    reservedTokens: buffer === undefined ? null : nonNegativeInteger(buffer.tokens),
+    autoCompactThreshold: nonNegativeInteger(payload.autoCompactThreshold),
+    autoCompactEnabled:
+      typeof payload.isAutoCompactEnabled === 'boolean' ? payload.isAutoCompactEnabled : null,
+    model: identifierField(payload, 'model') ?? null,
+    lastRequestInputTokens:
+      parts === null || parts.some((part) => part === null)
+        ? null
+        : parts.reduce<number>((total, part) => total + (part ?? 0), 0),
+  });
+  return parsed.success ? parsed.data : null;
 };
 
 /** Event types that are understood but produce no normalized output. */
@@ -100,7 +142,12 @@ const createClaudeParser = (telemetry = false) => {
           }
           const sessionId = identifierField(event, 'session_id');
           const reportedModelId = identifierField(event, 'model');
-          if (sessionId === undefined && reportedModelId === undefined) {
+          const availableToolCount = Array.isArray(event.tools) ? event.tools.length : undefined;
+          if (
+            sessionId === undefined &&
+            reportedModelId === undefined &&
+            availableToolCount === undefined
+          ) {
             return [];
           }
           return [
@@ -108,6 +155,7 @@ const createClaudeParser = (telemetry = false) => {
               type: 'metadata',
               ...(sessionId === undefined ? {} : { sessionId }),
               ...(reportedModelId === undefined ? {} : { reportedModelId }),
+              ...(availableToolCount === undefined ? {} : { availableToolCount }),
             },
           ];
         }
@@ -159,6 +207,25 @@ const createClaudeParser = (telemetry = false) => {
           }
           const sessionId = identifierField(event, 'session_id');
           return sessionId === undefined ? [] : [{ type: 'metadata', sessionId }];
+        }
+        case 'control_response': {
+          // Only the response to AI Agent Manager's own context request is used (C5.2e).
+          const response = event.response;
+          if (
+            !isRecord(response) ||
+            stringField(response, 'request_id') !== claudeContextUsageRequestId
+          ) {
+            return [];
+          }
+          return [
+            {
+              type: 'context_usage',
+              usage:
+                stringField(response, 'subtype') === 'success'
+                  ? projectClaudeContextUsage(response.response)
+                  : null,
+            },
+          ];
         }
         default:
           return ignoredTypes.has(type) ? [] : null;

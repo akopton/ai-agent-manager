@@ -13,6 +13,9 @@ import {
   gitIntegrityResultStatuses,
   gitOperationKinds,
   gitOperationStatuses,
+  nativeSessionCleanupStatuses,
+  nativeSessionInvalidationReasons,
+  nativeSessionRuntimes,
   projectExecutionTrusts,
   projectSourceAccessValues,
   publicationFailureStages,
@@ -633,6 +636,13 @@ export const conversations = sqliteTable(
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
     lastMessageAt: integer('last_message_at'),
+    /**
+     * C5.2e (migration 0017): explicit per-conversation opt-in to the Claude native-session pilot
+     * and the disclosure accepted with it. Both `NULL` (off) for every existing conversation; both
+     * are always set or cleared together (in code: a CHECK would require rebuilding the table).
+     */
+    nativeSessionAcceptedAt: integer('native_session_accepted_at'),
+    nativeSessionDisclosureVersion: text('native_session_disclosure_version'),
   },
   (table) => [
     index('conversations_project_id_updated_at_idx').on(table.projectId, table.updatedAt),
@@ -799,6 +809,90 @@ export const conversationTurns = sqliteTable(
     check(
       'conversation_turns_reply_check',
       sql`${table.assistantMessageId} IS NULL OR ${table.status} = 'completed'`,
+    ),
+  ],
+);
+
+/**
+ * C5.2e native session generations (migration `0017_native_sessions`, `ARCHITECTURE.md` §15.12).
+ * Optional provider state for an opted-in Claude Code conversation; SQLite history stays
+ * authoritative. One row per generation (one provider session each). At most one `active`
+ * generation per conversation. A provider session ID is unique across all conversations and is
+ * never reused once invalidated. `inflight_turn_id` is set before a launch and cleared when the
+ * reply is confirmed; `launched_at` marks that the CLI was started for it. A generation that is
+ * still in flight after a restart is ambiguous and invalidated. `checkpoint_sequence` is the last
+ * confirmed message sequence the session holds. Rows are never deleted; `cleanup_status` records
+ * the deletion of the provider transcript of an invalidated generation.
+ */
+export const conversationNativeSessions = sqliteTable(
+  'conversation_native_sessions',
+  {
+    id: text('id').primaryKey(),
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'restrict', onUpdate: 'restrict' }),
+    generation: integer('generation').notNull(),
+    agentRuntime: text('agent_runtime', { enum: nativeSessionRuntimes }).notNull(),
+    /** The provider session ID (local only; never returned by the API or logged). */
+    providerSessionId: text('provider_session_id').notNull().unique(),
+    /** The private, empty working directory the session was created in (inside the scratch root). */
+    sessionDirectory: text('session_directory').notNull(),
+    requestedModelId: text('requested_model_id'),
+    /** The effective model reported by the first confirmed reply; passed as `--model` on resume. */
+    pinnedModelId: text('pinned_model_id'),
+    languageMode: text('language_mode', { enum: conversationLanguageModes }).notNull(),
+    contextMode: text('context_mode', { enum: conversationContextModes }).notNull(),
+    cliVersion: text('cli_version').notNull(),
+    launchProfileId: text('launch_profile_id').notNull(),
+    policyVersion: integer('policy_version').notNull(),
+    disclosureVersion: text('disclosure_version').notNull(),
+    /** Fingerprints of the source-sharing grant and the repository (Project-Aware only). */
+    sourceBinding: text('source_binding'),
+    repositoryBinding: text('repository_binding'),
+    status: text('status', { enum: ['active', 'invalidated'] }).notNull(),
+    inflightTurnId: text('inflight_turn_id'),
+    launchedAt: integer('launched_at'),
+    confirmedTurns: integer('confirmed_turns').notNull().default(0),
+    checkpointSequence: integer('checkpoint_sequence').notNull().default(0),
+    lastConfirmedTurnId: text('last_confirmed_turn_id'),
+    lastConfirmedAt: integer('last_confirmed_at'),
+    /** Reference source IDs whose content this generation already received. */
+    sentReferenceIdsJson: text('sent_reference_ids_json').notNull().default('[]'),
+    /** The last validated context measurement (`ContextMeasurement`). */
+    contextMeasurementJson: text('context_measurement_json'),
+    invalidationReason: text('invalidation_reason', { enum: nativeSessionInvalidationReasons }),
+    invalidatedAt: integer('invalidated_at'),
+    cleanupStatus: text('cleanup_status', { enum: nativeSessionCleanupStatuses }),
+    cleanupError: text('cleanup_error'),
+    cleanedAt: integer('cleaned_at'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [
+    unique('conversation_native_sessions_generation_unique').on(
+      table.conversationId,
+      table.generation,
+    ),
+    uniqueIndex('conversation_native_sessions_one_active_idx')
+      .on(table.conversationId)
+      .where(sql`status = 'active'`),
+    index('conversation_native_sessions_cleanup_idx').on(table.cleanupStatus),
+    check(
+      'conversation_native_sessions_runtime_check',
+      sql`${table.agentRuntime} IN (${sqlList(nativeSessionRuntimes)})`,
+    ),
+    check(
+      'conversation_native_sessions_status_check',
+      sql`${table.status} IN ('active', 'invalidated')`,
+    ),
+    check('conversation_native_sessions_generation_check', sql`${table.generation} >= 1`),
+    check(
+      'conversation_native_sessions_invalidated_check',
+      sql`(${table.status} = 'invalidated') = (${table.invalidationReason} IS NOT NULL) AND (${table.status} = 'invalidated') = (${table.cleanupStatus} IS NOT NULL)`,
+    ),
+    check(
+      'conversation_native_sessions_launched_check',
+      sql`${table.launchedAt} IS NULL OR ${table.inflightTurnId} IS NOT NULL`,
     ),
   ],
 );
@@ -989,6 +1083,7 @@ export const schema = {
   conversationMessages,
   conversationSettings,
   conversationTurns,
+  conversationNativeSessions,
   taskProposalGenerations,
   taskProposals,
 };

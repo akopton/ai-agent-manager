@@ -21,8 +21,16 @@ export const GET = async (request: Request, { params }: RouteContext): Promise<R
   }
   try {
     const { projectId, conversationId } = await params;
-    const { conversation, messages, turns, ai, generations, proposals, sourceAccess } =
-      getConversationDetail(getDatabase(), projectId, conversationId);
+    const {
+      conversation,
+      messages,
+      turns,
+      ai,
+      generations,
+      proposals,
+      sourceAccess,
+      nativeSession,
+    } = getConversationDetail(getDatabase(), projectId, conversationId);
     return jsonResponse({
       conversation,
       messages,
@@ -31,6 +39,7 @@ export const GET = async (request: Request, { params }: RouteContext): Promise<R
       generations,
       proposals,
       sourceAccess,
+      nativeSession,
     });
   } catch (error) {
     return handleRouteError(error);

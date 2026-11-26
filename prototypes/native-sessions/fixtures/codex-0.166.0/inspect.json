@@ -1,0 +1,356 @@
+[
+  {
+    "direction": "out",
+    "message": {
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "clientInfo": {
+          "name": "<text:24>",
+          "version": "<text:5>"
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 1,
+      "result": {
+        "userAgent": "<text:94>",
+        "codexHome": "<text:21>",
+        "platformFamily": "<text:4>",
+        "platformOs": "<text:5>"
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 2,
+      "method": "thread/read",
+      "params": {
+        "threadId": "<id-1>",
+        "includeTurns": true
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 2,
+      "result": {
+        "thread": {
+          "id": "<id-1>",
+          "environments": null,
+          "extra": null,
+          "sessionId": "<id-1>",
+          "forkedFromId": null,
+          "parentThreadId": null,
+          "preview": "<text:71>",
+          "ephemeral": false,
+          "section": null,
+          "sectionEnteredAt": null,
+          "projectId": null,
+          "historyMode": "paginated",
+          "modelProvider": "<text:6>",
+          "model": "gpt-6.2-sol",
+          "reasoningEffort": "<text:6>",
+          "createdAt": 1795649303,
+          "updatedAt": 1795649364,
+          "recencyAt": 1795649360,
+          "status": {
+            "type": "notLoaded"
+          },
+          "path": "<text-with-ids:112>",
+          "cwd": "<text:78>",
+          "cliVersion": "<text:7>",
+          "originator": "<text:24>",
+          "source": "vscode",
+          "canAcceptDirectInput": null,
+          "threadSource": null,
+          "agentNickname": null,
+          "agentRole": null,
+          "gitInfo": null,
+          "name": null,
+          "daybreakEnabled": null,
+          "turns": [
+            {
+              "id": "<id-32>",
+              "rootTurnId": "<id-32>",
+              "items": [
+                {
+                  "type": "userMessage",
+                  "id": "<id-33>",
+                  "clientId": null,
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "<text:71>",
+                      "text_elements": []
+                    }
+                  ],
+                  "startedAtMs": 1795649305447,
+                  "completedAtMs": 1795649305447
+                },
+                {
+                  "type": "agentMessage",
+                  "id": "<id-34>",
+                  "text": "<text:2>",
+                  "phase": "final_answer",
+                  "memoryCitation": null,
+                  "delivery": null,
+                  "questions": null,
+                  "startedAtMs": 1795649306470,
+                  "completedAtMs": 1795649306508
+                }
+              ],
+              "itemsView": "<text:4>",
+              "status": "completed",
+              "error": null,
+              "startedAt": 1795649303,
+              "completedAt": 1795649306,
+              "durationMs": 3044
+            },
+            {
+              "id": "<id-35>",
+              "rootTurnId": "<id-35>",
+              "items": [
+                {
+                  "type": "userMessage",
+                  "id": "<id-36>",
+                  "clientId": null,
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "<text:48>",
+                      "text_elements": []
+                    }
+                  ],
+                  "startedAtMs": 1795649307053,
+                  "completedAtMs": 1795649307053
+                },
+                {
+                  "type": "agentMessage",
+                  "id": "<id-37>",
+                  "text": "<text:13>",
+                  "phase": "final_answer",
+                  "memoryCitation": null,
+                  "delivery": null,
+                  "questions": null,
+                  "startedAtMs": 1795649308136,
+                  "completedAtMs": 1795649308229
+                }
+              ],
+              "itemsView": "<text:4>",
+              "status": "completed",
+              "error": null,
+              "startedAt": 1795649307,
+              "completedAt": 1795649308,
+              "durationMs": 1211
+            },
+            {
+              "id": "<id-3>",
+              "rootTurnId": "<id-3>",
+              "items": [
+                {
+                  "type": "userMessage",
+                  "id": "<id-38>",
+                  "clientId": null,
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "<text:76>",
+                      "text_elements": []
+                    }
+                  ],
+                  "startedAtMs": 1795649319567,
+                  "completedAtMs": 1795649319567
+                },
+                {
+                  "type": "agentMessage",
+                  "id": "<id-39>",
+                  "text": "<text:13>",
+                  "phase": "final_answer",
+                  "memoryCitation": null,
+                  "delivery": null,
+                  "questions": null,
+                  "startedAtMs": 1795649320656,
+                  "completedAtMs": 1795649320705
+                }
+              ],
+              "itemsView": "<text:4>",
+              "status": "completed",
+              "error": null,
+              "startedAt": 1795649319,
+              "completedAt": 1795649320,
+              "durationMs": 1451
+            },
+            {
+              "id": "<id-4>",
+              "rootTurnId": "<id-4>",
+              "items": [
+                {
+                  "type": "userMessage",
+                  "id": "<id-5>",
+                  "clientId": null,
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "<text:67>",
+                      "text_elements": []
+                    }
+                  ],
+                  "startedAtMs": 1795649323939,
+                  "completedAtMs": 1795649323939
+                }
+              ],
+              "itemsView": "<text:4>",
+              "status": "interrupted",
+              "error": null,
+              "startedAt": 1795649321,
+              "completedAt": 1795649327,
+              "durationMs": 5433
+            },
+            {
+              "id": "<id-7>",
+              "rootTurnId": "<id-7>",
+              "items": [
+                {
+                  "type": "userMessage",
+                  "id": "<id-8>",
+                  "clientId": null,
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "<text:68>",
+                      "text_elements": []
+                    }
+                  ],
+                  "startedAtMs": 1795649327650,
+                  "completedAtMs": 1795649327650
+                },
+                {
+                  "type": "agentMessage",
+                  "id": "<id-9>",
+                  "text": "<text:13>",
+                  "phase": "final_answer",
+                  "memoryCitation": null,
+                  "delivery": null,
+                  "questions": null,
+                  "startedAtMs": 1795649329524,
+                  "completedAtMs": 1795649329652
+                }
+              ],
+              "itemsView": "<text:4>",
+              "status": "completed",
+              "error": null,
+              "startedAt": 1795649327,
+              "completedAt": 1795649329,
+              "durationMs": 2018
+            },
+            {
+              "id": "<id-10>",
+              "rootTurnId": "<id-10>",
+              "items": [
+                {
+                  "type": "contextCompaction",
+                  "id": "<id-11>",
+                  "startedAtMs": 1795649350327,
+                  "completedAtMs": 1795649357578
+                }
+              ],
+              "itemsView": "<text:4>",
+              "status": "completed",
+              "error": null,
+              "startedAt": 1795649350,
+              "completedAt": 1795649357,
+              "durationMs": 7509
+            },
+            {
+              "id": "<id-12>",
+              "rootTurnId": "<id-12>",
+              "items": [
+                {
+                  "type": "userMessage",
+                  "id": "<id-13>",
+                  "clientId": null,
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "<text:53>",
+                      "text_elements": []
+                    }
+                  ],
+                  "startedAtMs": 1795649358599,
+                  "completedAtMs": 1795649358599
+                },
+                {
+                  "type": "agentMessage",
+                  "id": "<id-14>",
+                  "text": "<text:13>",
+                  "phase": "final_answer",
+                  "memoryCitation": null,
+                  "delivery": null,
+                  "questions": null,
+                  "startedAtMs": 1795649359862,
+                  "completedAtMs": 1795649359912
+                }
+              ],
+              "itemsView": "<text:4>",
+              "status": "completed",
+              "error": null,
+              "startedAt": 1795649358,
+              "completedAt": 1795649359,
+              "durationMs": 1328
+            },
+            {
+              "id": "<id-30>",
+              "rootTurnId": "<id-30>",
+              "items": [
+                {
+                  "type": "userMessage",
+                  "id": "<id-40>",
+                  "clientId": null,
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "<text:53>",
+                      "text_elements": []
+                    }
+                  ],
+                  "startedAtMs": 1795649362902,
+                  "completedAtMs": 1795649362902
+                },
+                {
+                  "type": "agentMessage",
+                  "id": "<id-41>",
+                  "text": "<text:13>",
+                  "phase": "final_answer",
+                  "memoryCitation": null,
+                  "delivery": null,
+                  "questions": null,
+                  "startedAtMs": 1795649363972,
+                  "completedAtMs": 1795649364080
+                }
+              ],
+              "itemsView": "<text:4>",
+              "status": "completed",
+              "error": null,
+              "startedAt": 1795649360,
+              "completedAt": 1795649364,
+              "durationMs": 3121
+            }
+          ]
+        },
+        "readState": {
+          "firstUnread": {
+            "type": "turn",
+            "turnId": "<id-32>"
+          },
+          "revision": "<text-with-ids:36>"
+        }
+      }
+    }
+  }
+]

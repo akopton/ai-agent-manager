@@ -3,8 +3,9 @@ import { lstat, readdir, realpath } from 'node:fs/promises';
 import { isAbsolute, normalize, relative } from 'node:path';
 import { z } from 'zod';
 import {
+  conversationLaunchVariant,
+  conversationProfileFor,
   getAgentAdapter,
-  getConversationSecurityProfile,
   isSupportedCliVersion,
   prepareConversationTurn,
   findRejectedConversationArguments,
@@ -84,6 +85,8 @@ export type AuthorizeConversationTurnRequest = {
   /** As prepared by `prepareConversationTurn`. */
   invocation: AuthorizedInvocation;
   scratchDirectory: string;
+  /** C5.2e: the native session the launch creates or resumes; absent for a fresh invocation. */
+  nativeSession?: { mode: 'create' | 'resume'; sessionId: string };
 };
 
 export type ConversationGateDependencies = {
@@ -119,6 +122,10 @@ const requestSchema = z
     modelId: z.string().max(200).nullable(),
     invocation: authorizedInvocationSchema,
     scratchDirectory: z.string().min(1).max(4096),
+    nativeSession: z
+      .object({ mode: z.enum(['create', 'resume']), sessionId: z.uuid() })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -197,7 +204,16 @@ export const createConversationGate =
     }
     const input = parsed.data;
     const now = dependencies.now();
-    const profile = getConversationSecurityProfile(input.runtime);
+    const variant = conversationLaunchVariant(input);
+    const profile = conversationProfileFor(input.runtime, variant);
+    if (profile === undefined) {
+      return deny([
+        {
+          code: 'invocation_invalid',
+          message: `${input.runtime} has no native-session profile; native sessions are not available for it.`,
+        },
+      ]);
+    }
     const assessments = securityControls.map((control) =>
       assessControl(profile, control, input.installation.version),
     );
@@ -313,7 +329,11 @@ export const createConversationGate =
           message: denial.message,
         })),
       );
-      for (const problem of findRejectedConversationArguments(runtime, invocation.arguments)) {
+      for (const problem of findRejectedConversationArguments(
+        runtime,
+        invocation.arguments,
+        variant,
+      )) {
         denials.push({ code: 'unsafe_launch_arguments', message: problem });
       }
       const preparation = prepareConversationTurn(
@@ -323,6 +343,7 @@ export const createConversationGate =
           prompt: input.turn.prompt,
           modelId: input.modelId,
           scratchDirectory: input.scratchDirectory,
+          ...(input.nativeSession === undefined ? {} : { nativeSession: input.nativeSession }),
         },
         { sourceEnvironment: dependencies.sourceEnvironment() },
       );

@@ -1,0 +1,754 @@
+[
+  {
+    "direction": "out",
+    "message": {
+      "type": "control_request",
+      "request_id": "<id-1>",
+      "request": {
+        "subtype": "initialize"
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "<id-1>",
+        "response": {
+          "commands": [],
+          "agents": [
+            {
+              "name": "<text:6>",
+              "description": "<text:111>"
+            },
+            {
+              "name": "<text:7>",
+              "description": "<text:605>",
+              "model": "inherit"
+            },
+            {
+              "name": "<text:15>",
+              "description": "<text:279>"
+            },
+            {
+              "name": "<text:4>",
+              "description": "<text:226>",
+              "model": "inherit"
+            },
+            {
+              "name": "<text:9>",
+              "description": "<text:1944>",
+              "model": "haiku"
+            }
+          ],
+          "output_style": "<text:7>",
+          "available_output_styles": ["<text:7>", "<text:9>", "<text:7>", "<text:11>", "<text:8>"],
+          "user_output_styles_dir": "<text:36>",
+          "models": [
+            {
+              "value": "<text:7>",
+              "resolvedModel": "<text:15>",
+              "displayName": "<text:21>",
+              "description": "<text:43>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsFastMode": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": false
+            },
+            {
+              "value": "<text:4>",
+              "resolvedModel": "<text:15>",
+              "displayName": "<text:8>",
+              "description": "<text:35>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsFastMode": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": false
+            },
+            {
+              "value": "<text:6>",
+              "resolvedModel": "<text:17>",
+              "displayName": "<text:10>",
+              "description": "<text:32>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": false
+            },
+            {
+              "value": "<text:16>",
+              "resolvedModel": "<text:16>",
+              "displayName": "<text:9>",
+              "description": "<text:28>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": false
+            },
+            {
+              "value": "<text:5>",
+              "resolvedModel": "<text:16>",
+              "displayName": "<text:9>",
+              "description": "<text:25>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": false
+            },
+            {
+              "value": "<text:5>",
+              "resolvedModel": "<text:16>",
+              "displayName": "<text:9>",
+              "description": "<text:55>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": false
+            },
+            {
+              "value": "<text:25>",
+              "resolvedModel": "<text:25>",
+              "displayName": "<text:9>",
+              "description": "<text:25>",
+              "supportsThinkingOff": true
+            },
+            {
+              "value": "<text:15>",
+              "resolvedModel": "<text:15>",
+              "displayName": "<text:8>",
+              "description": "<text:27>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": true
+            },
+            {
+              "value": "<text:13>",
+              "resolvedModel": "<text:13>",
+              "displayName": "<text:6>",
+              "description": "<text:32>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsFastMode": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": true
+            },
+            {
+              "value": "<text:14>",
+              "resolvedModel": "<text:14>",
+              "displayName": "<text:7>",
+              "description": "<text:55>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": false
+            },
+            {
+              "value": "<text:15>",
+              "resolvedModel": "<text:15>",
+              "displayName": "<text:8>",
+              "description": "<text:32>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsFastMode": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": true
+            },
+            {
+              "value": "<text:15>",
+              "resolvedModel": "<text:15>",
+              "displayName": "<text:8>",
+              "description": "<text:32>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:5>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": true
+            },
+            {
+              "value": "<text:15>",
+              "resolvedModel": "<text:15>",
+              "displayName": "<text:8>",
+              "description": "<text:32>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": true
+            },
+            {
+              "value": "<text:17>",
+              "resolvedModel": "<text:17>",
+              "displayName": "<text:10>",
+              "description": "<text:27>",
+              "supportsEffort": true,
+              "supportedEffortLevels": ["<text:3>", "<text:6>", "<text:4>", "<text:3>"],
+              "supportsAdaptiveThinking": true,
+              "supportsAutoMode": true,
+              "supportsThinkingOff": true
+            }
+          ],
+          "pid": 56062,
+          "claude_code_version": "<text:7>",
+          "current_permission_mode": "<text:7>",
+          "hook_on_failure_supported": true,
+          "feedback_mode": {
+            "kind": "post"
+          },
+          "analytics_disabled": false,
+          "remote_control_auto_enable": false,
+          "remote_control_auto_connect_default": false,
+          "remote_control_available": true,
+          "remote_control_auto_on_by_default": false,
+          "ide_rc_auto_enable_gate": true,
+          "fast_mode_state": "<text:3>",
+          "fast_mode_disabled_reason": "<text:19>",
+          "session_state": "<text:4>",
+          "capabilities": ["<text:13>", "<text:32>"]
+        },
+        "pending_permission_requests": [],
+        "pending_user_dialog_requests": []
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "type": "control_request",
+      "request_id": "<id-4>",
+      "request": {
+        "subtype": "get_context_usage"
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "<id-4>",
+        "response": {
+          "categories": [
+            {
+              "id": "<id-11>",
+              "name": "<text:13>",
+              "tokens": 1428,
+              "color": "<text:12>",
+              "kind": "used"
+            },
+            {
+              "id": "<id-12>",
+              "name": "<text:8>",
+              "tokens": 1669,
+              "color": "<text:25>",
+              "kind": "used"
+            },
+            {
+              "id": "<id-13>",
+              "name": "<text:18>",
+              "tokens": 33000,
+              "color": "<text:8>",
+              "kind": "buffer"
+            },
+            {
+              "id": "<id-14>",
+              "name": "<text:10>",
+              "tokens": 963903,
+              "color": "<text:12>",
+              "kind": "free"
+            }
+          ],
+          "totalTokens": 3097,
+          "maxTokens": 1000000,
+          "rawMaxTokens": 1000000,
+          "autocompactSource": "<text:13>",
+          "percentage": 0,
+          "gridRows": "<omitted>",
+          "model": "claude-haiku-5-5",
+          "memoryFiles": [],
+          "mcpTools": [],
+          "mcpInstructions": [],
+          "agents": [],
+          "autoCompactThreshold": 967000,
+          "isAutoCompactEnabled": true,
+          "messageBreakdown": {
+            "toolCallTokens": 0,
+            "toolResultTokens": 0,
+            "attachmentTokens": 2595,
+            "assistantMessageTokens": 20,
+            "userMessageTokens": 827,
+            "redirectedContextTokens": 0,
+            "unattributedTokens": 0,
+            "toolCallsByType": [],
+            "attachmentsByType": [
+              {
+                "name": "<text:15>",
+                "tokens": 2312
+              },
+              {
+                "name": "<text:15>",
+                "tokens": 124
+              },
+              {
+                "name": "<text:11>",
+                "tokens": 67
+              },
+              {
+                "name": "<text:5>",
+                "tokens": 62
+              },
+              {
+                "name": "<text:14>",
+                "tokens": 21
+              },
+              {
+                "name": "<text:4>",
+                "tokens": 9
+              }
+            ]
+          },
+          "apiUsage": {
+            "input_tokens": 2,
+            "output_tokens": 10,
+            "cache_creation_input_tokens": 1688,
+            "cache_read_input_tokens": 1407
+          }
+        }
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "<text:53>"
+          }
+        ]
+      },
+      "parent_tool_use_id": null
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<text:79>",
+      "session_id": "<id-2>",
+      "tools": [],
+      "mcp_servers": [],
+      "model": "claude-haiku-5-5",
+      "permissionMode": "<text:7>",
+      "slash_commands": [],
+      "claude_code_version": "<text:7>",
+      "output_style": "<text:7>",
+      "agents": ["<text:6>", "<text:7>", "<text:15>", "<text:4>", "<text:9>"],
+      "skills": [],
+      "plugins": [
+        {
+          "name": "<text:21>",
+          "path": "<text:7>",
+          "source": "<text:29>"
+        },
+        {
+          "name": "<text:19>",
+          "path": "<text:7>",
+          "source": "<text:27>"
+        },
+        {
+          "name": "<text:19>",
+          "path": "<text:7>",
+          "source": "<text:27>"
+        },
+        {
+          "name": "<text:17>",
+          "path": "<text:7>",
+          "source": "<text:25>"
+        },
+        {
+          "name": "<text:26>",
+          "path": "<text:7>",
+          "source": "<text:34>"
+        }
+      ],
+      "capabilities": [
+        "<text:20>",
+        "<text:26>",
+        "<text:21>",
+        "<text:26>",
+        "<text:16>",
+        "<text:23>",
+        "<text:31>",
+        "<text:26>",
+        "<text:26>",
+        "<text:17>",
+        "<text:20>",
+        "<text:19>",
+        "<text:13>",
+        "<text:32>"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "uuid": "<id-93>",
+      "original_cwd": "<text:79>",
+      "additional_directories": [],
+      "fast_mode_state": "<text:3>",
+      "fast_mode_disabled_reason": "<text:19>",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "<text:7>"
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "type": "assistant",
+      "message": {
+        "model": "claude-haiku-5-5",
+        "id": "<id-94>",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "<text:13>"
+          }
+        ],
+        "container": null,
+        "stop_reason": null,
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 2553,
+          "cache_read_input_tokens": 649,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2553
+          },
+          "output_tokens": 8,
+          "service_tier": "<text:8>",
+          "inference_geo": "<text:6>",
+          "speed": "<text:8>"
+        },
+        "input_transformations": [],
+        "diagnostics": {
+          "cache_miss_reason": {
+            "type": "model_changed",
+            "cache_missed_input_tokens": 3178
+          }
+        },
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "<id-2>",
+      "uuid": "<id-95>",
+      "timestamp": "<text:24>",
+      "request_id": "<id-96>"
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "type": "rate_limit_event",
+      "rate_limit_info": {
+        "status": "allowed",
+        "resetsAt": 1795665600,
+        "rateLimitType": "<text:9>",
+        "overageStatus": "<text:8>",
+        "overageDisabledReason": "<text:18>",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.08,
+            "resetsAt": 1795665600,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.01,
+            "resetsAt": 1796220000,
+            "status": "allowed"
+          }
+        }
+      },
+      "uuid": "<id-97>",
+      "session_id": "<id-2>"
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "duration_api_ms": 12889,
+      "stop_reason": "end_turn",
+      "session_id": "<id-2>",
+      "total_cost_usd": 0.060432690000000004,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2553,
+        "cache_read_input_tokens": 649,
+        "output_tokens": 10,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "<text:8>",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 2553,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "<text:6>",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 10,
+            "cache_read_input_tokens": 649,
+            "cache_creation_input_tokens": 2553,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 2553
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "<text:8>",
+        "fallback_credit": null
+      },
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 2014,
+          "outputTokens": 991,
+          "thinkingTokens": 38,
+          "cacheReadInputTokens": 10312,
+          "cacheCreationInputTokens": 3751,
+          "cacheCreationEphemeral5mInputTokens": 12,
+          "cacheCreationEphemeral1hInputTokens": 3739,
+          "webSearchRequests": 0,
+          "costUSD": 0.0599104,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000
+        },
+        "claude-haiku-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 10,
+          "cacheReadInputTokens": 649,
+          "cacheCreationInputTokens": 2553,
+          "webSearchRequests": 0,
+          "costUSD": 0.00052229,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 2553,
+          "canonicalModel": "<text:16>",
+          "provider": "<text:10>",
+          "costBasis": "<text:4>"
+        }
+      },
+      "permission_denials": [],
+      "terminal_reason": "<text:9>",
+      "fast_mode_state": "<text:3>",
+      "fast_mode_disabled_reason": "<text:19>",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "safety_stops": 0,
+      "is_error": false,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": null,
+      "result": "<text:13>",
+      "ttft_ms": 531,
+      "type": "result",
+      "duration_ms": 549,
+      "uuid": "<id-98>",
+      "ttft_stream_ms": 492,
+      "time_to_request_ms": 17,
+      "first_content_frame_ms": 493,
+      "queued_turn_count": 0,
+      "result_index": 0,
+      "model_usage_since_last_result": {
+        "claude-haiku-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 10,
+          "cacheReadInputTokens": 649,
+          "cacheCreationInputTokens": 2553,
+          "webSearchRequests": 0,
+          "costUSD": 0.00052229,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 2553,
+          "canonicalModel": "<text:16>",
+          "provider": "<text:10>",
+          "costBasis": "<text:4>"
+        }
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "type": "control_request",
+      "request_id": "<id-10>",
+      "request": {
+        "subtype": "get_context_usage"
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "<id-10>",
+        "response": {
+          "categories": [
+            {
+              "id": "<id-11>",
+              "name": "<text:13>",
+              "tokens": 1428,
+              "color": "<text:12>",
+              "kind": "used"
+            },
+            {
+              "id": "<id-12>",
+              "name": "<text:8>",
+              "tokens": 1776,
+              "color": "<text:25>",
+              "kind": "used"
+            },
+            {
+              "id": "<id-13>",
+              "name": "<text:18>",
+              "tokens": 33000,
+              "color": "<text:8>",
+              "kind": "buffer"
+            },
+            {
+              "id": "<id-14>",
+              "name": "<text:10>",
+              "tokens": 963796,
+              "color": "<text:12>",
+              "kind": "free"
+            }
+          ],
+          "totalTokens": 3204,
+          "maxTokens": 1000000,
+          "rawMaxTokens": 1000000,
+          "autocompactSource": "<text:13>",
+          "percentage": 0,
+          "gridRows": "<omitted>",
+          "model": "claude-haiku-5-5",
+          "memoryFiles": [],
+          "mcpTools": [],
+          "mcpInstructions": [],
+          "agents": [],
+          "autoCompactThreshold": 967000,
+          "isAutoCompactEnabled": true,
+          "messageBreakdown": {
+            "toolCallTokens": 0,
+            "toolResultTokens": 0,
+            "attachmentTokens": 2681,
+            "assistantMessageTokens": 30,
+            "userMessageTokens": 847,
+            "redirectedContextTokens": 0,
+            "unattributedTokens": 0,
+            "toolCallsByType": [],
+            "attachmentsByType": [
+              {
+                "name": "<text:15>",
+                "tokens": 2312
+              },
+              {
+                "name": "<text:5>",
+                "tokens": 125
+              },
+              {
+                "name": "<text:15>",
+                "tokens": 124
+              },
+              {
+                "name": "<text:11>",
+                "tokens": 67
+              },
+              {
+                "name": "<text:21>",
+                "tokens": 23
+              },
+              {
+                "name": "<text:14>",
+                "tokens": 21
+              },
+              {
+                "name": "<text:4>",
+                "tokens": 9
+              }
+            ]
+          },
+          "apiUsage": {
+            "input_tokens": 2,
+            "output_tokens": 10,
+            "cache_creation_input_tokens": 2553,
+            "cache_read_input_tokens": 649
+          }
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "exit": {
+        "code": 0,
+        "signal": null
+      }
+    }
+  }
+]

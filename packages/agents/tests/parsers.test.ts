@@ -49,7 +49,12 @@ test('maps Claude stream-json events and reports success', () => {
   const parser = claudeAdapter.createOutputParser({ explicitModel: false });
   const events = parseAll(parser, claudeStream);
   assert.deepEqual(events, [
-    { type: 'metadata', sessionId: 'sess-1', reportedModelId: 'claude-opus-5-5' },
+    {
+      type: 'metadata',
+      sessionId: 'sess-1',
+      reportedModelId: 'claude-opus-5-5',
+      availableToolCount: 0,
+    },
     { type: 'message', text: 'I will create the file.', truncated: false },
     { type: 'tool_activity', phase: 'started', toolName: 'Write', toolId: 'toolu_1' },
     { type: 'tool_activity', phase: 'completed', toolName: 'Write', toolId: 'toolu_1' },

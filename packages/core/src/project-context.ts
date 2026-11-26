@@ -1085,33 +1085,13 @@ const renderExcerpt = (excerpt: RepositoryExcerpt): string => {
 };
 
 /**
- * The answering prompt of a project-aware turn: instructions, language, repository context
- * (excerpts with line numbers and limitations), history within the smaller project-aware budget,
- * and the new message. Deterministic and pure.
+ * The body of the `<repository_context>` section: searches, provenance notes and numbered excerpts.
+ * Shared by the full project-aware prompt and native-session deltas (C5.2e). Deterministic.
  */
-export const composeProjectAwarePrompt = ({
-  runtime,
-  languageMode,
-  history,
-  message,
-  notesExcluded = 0,
-  record,
-  excerpts,
-  references = [],
-}: {
-  runtime: AgentRuntime;
-  languageMode: ConversationLanguageMode;
-  history: readonly ConversationHistoryEntry[];
-  message: string;
-  notesExcluded?: number;
-  references?: readonly ConversationReferenceSnapshot[];
-  record: RepositoryContextRecord;
-  excerpts: readonly RepositoryExcerpt[];
-}): { prompt: string; manifest: ProjectAwareContextManifest } => {
-  const { text, included, omitted, characters } = historySection(
-    history,
-    repositoryContextLimits.answerHistoryBudget,
-  );
+export const renderRepositoryContext = (
+  record: RepositoryContextRecord,
+  excerpts: readonly RepositoryExcerpt[],
+): string => {
   const notes: string[] = [
     record.sourceMode === 'working_tree'
       ? 'Source: current working tree. Per-file state untracked means local content with no HEAD provenance; tracked states compare bytes to HEAD. Files were captured individually; later edits may differ. Earlier replies may be stale even when HEAD is unchanged.'
@@ -1144,7 +1124,7 @@ export const composeProjectAwarePrompt = ({
   for (const omittedFile of record.omitted.slice(0, 10)) {
     notes.push(`Not supplied: ${omittedFile.path} (${omittedFile.reason}).`);
   }
-  const repositoryText = [
+  return [
     `<search_results>\n${
       record.searches.length === 0
         ? 'No searches were run.'
@@ -1158,6 +1138,37 @@ export const composeProjectAwarePrompt = ({
     ...notes.map(neutralizeContextText),
     ...excerpts.map(renderExcerpt),
   ].join('\n');
+};
+
+/**
+ * The answering prompt of a project-aware turn: instructions, language, repository context
+ * (excerpts with line numbers and limitations), history within the smaller project-aware budget,
+ * and the new message. Deterministic and pure.
+ */
+export const composeProjectAwarePrompt = ({
+  runtime,
+  languageMode,
+  history,
+  message,
+  notesExcluded = 0,
+  record,
+  excerpts,
+  references = [],
+}: {
+  runtime: AgentRuntime;
+  languageMode: ConversationLanguageMode;
+  history: readonly ConversationHistoryEntry[];
+  message: string;
+  notesExcluded?: number;
+  references?: readonly ConversationReferenceSnapshot[];
+  record: RepositoryContextRecord;
+  excerpts: readonly RepositoryExcerpt[];
+}): { prompt: string; manifest: ProjectAwareContextManifest } => {
+  const { text, included, omitted, characters } = historySection(
+    history,
+    repositoryContextLimits.answerHistoryBudget,
+  );
+  const repositoryText = renderRepositoryContext(record, excerpts);
   const prompt = [
     `<instructions>\n${[`You are running as ${runtimeNames[runtime]}.`, ...answerInstructions, referenceContextInstruction].join('\n')}\n</instructions>`,
     `<language>\n${conversationLanguageInstructions[languageMode]}\n</language>`,

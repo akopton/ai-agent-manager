@@ -7,6 +7,8 @@ import {
   evaluateConversationConsent,
   evaluateProjectSourceAccess,
   isActiveConversationTurnStatus,
+  isNativeSessionPilotEnabled,
+  type NativeSessionView,
   parseRepositoryContextRecord,
   parseConversationTelemetry,
   projectIdSchema,
@@ -32,6 +34,8 @@ import {
   createConversation,
   findProjectById,
   findProjectConversation,
+  getNativeSessionView,
+  setConversationNativeSession,
   listConversationMessages,
   listProjectConversations,
   updateConversation,
@@ -171,7 +175,12 @@ export type ConversationDetail = {
   proposals: TaskProposalView[];
   /** C4: whether this project allows sharing source with Project-Aware conversations. */
   sourceAccess: ProjectSourceAccessView;
+  /** C5.2e: the Claude native-session pilot state of this conversation. */
+  nativeSession: NativeSessionView;
 };
+
+/** C5.2e: the pilot flag, read from the web server's environment. */
+export const nativeSessionPilotEnabled = (): boolean => isNativeSessionPilotEnabled(process.env);
 
 /** The project's source-sharing permission, from persisted state only (no repository access). */
 export const toProjectSourceAccessView = (project: ProjectRecord): ProjectSourceAccessView => {
@@ -195,6 +204,9 @@ const manifestSchema = z.object({
   includedSequences: z.array(z.number()),
   omittedMessages: z.number(),
   notesExcluded: z.number(),
+  nativeSession: z
+    .object({ generation: z.number().int(), mode: z.enum(['create', 'resume']) })
+    .optional(),
 });
 
 /** The UI view of a turn. The prompt and the manifest's internals are never exposed. */
@@ -203,6 +215,7 @@ export const toTurnView = (
   availableSourceIds?: ReadonlySet<string>,
 ): ConversationTurnView => {
   let context: ConversationTurnView['context'] = null;
+  let nativeSession: ConversationTurnView['nativeSession'] = null;
   if (turn.contextManifestJson !== null) {
     try {
       const manifest = manifestSchema.safeParse(JSON.parse(turn.contextManifestJson));
@@ -213,6 +226,7 @@ export const toTurnView = (
             notesExcluded: manifest.data.notesExcluded,
           }
         : null;
+      nativeSession = manifest.success ? (manifest.data.nativeSession ?? null) : null;
     } catch {
       context = null;
     }
@@ -249,6 +263,7 @@ export const toTurnView = (
     repository: parseRepositoryContextRecord(turn.repositoryContextJson),
     telemetry: parseConversationTelemetry(turn.telemetryJson),
     context,
+    nativeSession,
     createdAt: turn.createdAt,
     startedAt: turn.startedAt,
     endedAt: turn.endedAt,
@@ -304,7 +319,31 @@ export const findConversationDetail = (
     generations: proposals.generations,
     proposals: proposals.proposals,
     sourceAccess: toProjectSourceAccessView(project),
+    nativeSession: getNativeSessionView(db, conversation, {
+      pilotEnabled: nativeSessionPilotEnabled(),
+    }),
   };
+};
+
+/**
+ * C5.2e: enables (with the current disclosure) or disables the native-session pilot for one
+ * conversation. Changes no other setting and starts no process.
+ */
+export const updateConversationNativeSession = (
+  db: Database,
+  projectId: string,
+  conversationId: string,
+  input: unknown,
+  { now = Date.now }: Pick<ConversationServiceOptions, 'now'> = {},
+): NativeSessionView => {
+  const project = requireProject(db, projectId);
+  const conversation = setConversationNativeSession(db, {
+    scope: { projectId: project.id, conversationId },
+    input,
+    pilotEnabled: nativeSessionPilotEnabled(),
+    now: now(),
+  });
+  return getNativeSessionView(db, conversation, { pilotEnabled: nativeSessionPilotEnabled() });
 };
 
 export const getConversationDetail = (

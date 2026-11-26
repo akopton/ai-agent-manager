@@ -32,8 +32,13 @@ export type SupervisedRunInput = {
   args: readonly string[];
   cwd: string;
   environment: NodeJS.ProcessEnv;
-  /** Written to stdin, which is then closed. Never emitted. */
+  /** Written to stdin, which is then closed (see `followUpAfterResult`). Never emitted. */
   stdin: string;
+  /**
+   * C5.2e native sessions: keep stdin open and write this line once, after the CLI reported its
+   * result. Stdin is closed when a `context_usage` event arrives or `followUpTimeoutMs` later.
+   */
+  followUpAfterResult?: string;
   explicitModel: boolean;
   captureTelemetry?: boolean;
   timeoutMs: number | undefined;
@@ -42,6 +47,9 @@ export type SupervisedRunInput = {
   clock: () => Date;
   emit: (event: AgentEvent) => void;
 };
+
+/** How long a native-session turn waits for the context response before closing stdin. */
+export const followUpTimeoutMs = 15_000;
 
 type RunState = {
   sequence: number;
@@ -88,7 +96,28 @@ export const startSupervisedRun = (input: SupervisedRunInput): AgentHandle => {
       if (event.sessionId !== undefined) state.sessionId = event.sessionId;
       if (event.reportedModelId !== undefined) state.reportedModelId = event.reportedModelId;
     }
+    if (event.type === 'context_usage') {
+      closeFollowUp();
+    }
     deliver(event);
+  };
+
+  // Native-session follow-up: one control request after the result, then stdin is closed.
+  const followUp = { sent: false, closed: false, timer: null as NodeJS.Timeout | null };
+  const holder: { process: ReturnType<typeof startSupervisedProcess> | null } = { process: null };
+  const closeFollowUp = (): void => {
+    if (followUp.closed) return;
+    followUp.closed = true;
+    if (followUp.timer !== null) clearTimeout(followUp.timer);
+    holder.process?.endStdin();
+  };
+  const sendFollowUpWhenResultSeen = (): void => {
+    if (input.followUpAfterResult === undefined || followUp.sent) return;
+    if (parser.outcome().status === 'none') return;
+    followUp.sent = true;
+    holder.process?.writeStdin(input.followUpAfterResult);
+    followUp.timer = setTimeout(closeFollowUp, followUpTimeoutMs);
+    followUp.timer.unref();
   };
 
   const supervised = startSupervisedProcess(
@@ -98,6 +127,7 @@ export const startSupervisedRun = (input: SupervisedRunInput): AgentHandle => {
       cwd: input.cwd,
       env: input.environment,
       stdin: input.stdin,
+      ...(input.followUpAfterResult === undefined ? {} : { keepStdinOpen: true }),
       ...(timeoutMs === undefined ? {} : { timeoutMs }),
       stopGraceMs: limits.stopGraceMs,
       maxStdoutBytes: limits.maxStdoutBytes,
@@ -122,6 +152,7 @@ export const startSupervisedRun = (input: SupervisedRunInput): AgentHandle => {
           return;
         }
         for (const event of parser.parseLine(line.text)) deliverOutput(event);
+        sendFollowUpWhenResultSeen();
       },
       onStderrLine: (line) => {
         if (line.text.trim() !== '') {
@@ -146,7 +177,10 @@ export const startSupervisedRun = (input: SupervisedRunInput): AgentHandle => {
     },
   );
 
+  holder.process = supervised;
+
   const completed = supervised.exited.then((exit): AgentRunResult => {
+    if (followUp.timer !== null) clearTimeout(followUp.timer);
     const outcome = classifyRunOutcome(exit, parser, state.lastStderrLine, {
       timeoutMs,
       explicitModel: input.explicitModel,

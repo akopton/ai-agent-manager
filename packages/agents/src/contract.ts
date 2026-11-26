@@ -5,6 +5,7 @@ import type {
   ExecutionSecurityMode,
   RuntimeSecurityProfile,
   ProviderTelemetry,
+  ClaudeContextUsage,
 } from '@ai-agent-manager/core';
 
 /**
@@ -175,7 +176,14 @@ export type AgentOutputEvent =
       sessionId?: string;
       reportedModelId?: string;
       telemetry?: ProviderTelemetry;
+      /** Number of tools the CLI reported as available (Claude Code `init`), when reported. */
+      availableToolCount?: number;
     }
+  /**
+   * C5.2e: the numeric projection of Claude Code's `get_context_usage` control response, or
+   * `null` when the response was an error or malformed. Only native-session turns request it.
+   */
+  | { type: 'context_usage'; usage: ClaudeContextUsage | null }
   /** A provider message that is not necessarily fatal (for example a Codex reconnect notice). */
   | { type: 'provider_notice'; message: string }
   | { type: 'stderr'; text: string; truncated: boolean }

@@ -5,7 +5,9 @@ import { connection } from 'next/server';
 import { FolderGit2 } from 'lucide-react';
 import { conversationContextModeLabels, conversationReferenceLimits } from '@ai-agent-manager/core';
 
+import { ContextIndicator } from '@/components/conversations/context-indicator';
 import { ConversationDiagnostics } from '@/components/conversations/conversation-diagnostics';
+import { NativeSessionCard } from '@/components/conversations/native-session-card';
 import { ConversationPanel } from '@/components/conversations/conversation-panel';
 import { ConversationChat } from '@/components/conversations/conversation-chat';
 import { ConversationViews } from '@/components/conversations/conversation-views';
@@ -47,8 +49,17 @@ const ConversationPage = async ({
     notFound();
   }
 
-  const { project, conversation, messages, turns, ai, generations, proposals, sourceAccess } =
-    result.data;
+  const {
+    project,
+    conversation,
+    messages,
+    turns,
+    ai,
+    generations,
+    proposals,
+    sourceAccess,
+    nativeSession,
+  } = result.data;
   const projectAware = conversation.contextMode === 'project_aware';
   const active = hasActiveTurn(turns);
   const generating = hasActiveGeneration(generations);
@@ -94,12 +105,13 @@ const ConversationPage = async ({
                 {projectAware ? <FolderGit2 className="size-3.5" aria-hidden="true" /> : null}
                 {conversationContextModeLabels[conversation.contextMode]}
               </span>
+              <ContextIndicator nativeSession={nativeSession} />
             </p>
           </div>
         }
         settings={
           <div className="max-w-2xl space-y-5">
-            <ConversationDiagnostics turns={turns} />
+            <ConversationDiagnostics turns={turns} nativeSession={nativeSession} />
             <p className="text-sm text-muted-foreground">
               Settings apply to your next message. Earlier replies keep the settings that produced
               them.
@@ -109,6 +121,12 @@ const ConversationPage = async ({
               projectId={project.id}
               conversation={conversation}
               sourceSharingAllowed={sourceAccess.current}
+            />
+            <NativeSessionCard
+              projectId={project.id}
+              conversationId={conversation.id}
+              nativeSession={nativeSession}
+              busy={active || generating}
             />
             <p className="border-t pt-5 text-sm text-muted-foreground">
               Source-sharing permission is managed in{' '}

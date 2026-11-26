@@ -242,3 +242,24 @@ export {
 } from './project-source-access.js';
 
 export { updateConversationNote, deleteConversationNote } from './conversation-notes.js';
+export {
+  invalidateActiveNativeSession,
+  invalidateProjectAwareNativeSessions,
+} from './native-session-invalidation.js';
+export {
+  abandonNativeSessionTurn,
+  confirmNativeSessionTurn,
+  getNativeSessionView,
+  invalidateNativeSessionForFreshTurn,
+  listConversationNativeSessions,
+  listNativeSessionCleanups,
+  markNativeSessionLaunched,
+  nativeSessionOptedIn,
+  planNativeSessionTurn,
+  reconcileNativeSessions,
+  recordNativeSessionCleanup,
+  setConversationNativeSession,
+  type NativeSessionLaunchFacts,
+  type NativeSessionRecord,
+  type NativeSessionTurnPlan,
+} from './native-sessions.js';

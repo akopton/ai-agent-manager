@@ -1,0 +1,233 @@
+[
+  {
+    "direction": "out",
+    "message": {
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "clientInfo": {
+          "name": "<text:24>",
+          "version": "<text:5>"
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 1,
+      "result": {
+        "userAgent": "<text:94>",
+        "codexHome": "<text:21>",
+        "platformFamily": "<text:4>",
+        "platformOs": "<text:5>"
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 2,
+      "method": "thread/resume",
+      "params": {
+        "threadId": "<id-1>",
+        "excludeTurns": true,
+        "cwd": "<text:78>",
+        "sandbox": "<text:9>",
+        "approvalPolicy": "<text:9>"
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-1>",
+        "status": {
+          "type": "idle"
+        }
+      },
+      "emittedAtMs": 1795649634157
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 2,
+      "result": {
+        "thread": {
+          "id": "<id-1>",
+          "environments": [
+            {
+              "environmentId": "<id-2>",
+              "cwd": "<text:78>",
+              "runtimeWorkspaceRoots": ["<text:78>"]
+            }
+          ],
+          "extra": null,
+          "sessionId": "<id-1>",
+          "forkedFromId": null,
+          "parentThreadId": null,
+          "preview": "<text:71>",
+          "ephemeral": false,
+          "section": null,
+          "sectionEnteredAt": null,
+          "projectId": null,
+          "historyMode": "paginated",
+          "modelProvider": "<text:6>",
+          "model": "gpt-6.2-sol",
+          "reasoningEffort": "<text:6>",
+          "createdAt": 1795649303,
+          "updatedAt": 1795649364,
+          "recencyAt": 1795649360,
+          "status": {
+            "type": "idle"
+          },
+          "path": "<text-with-ids:112>",
+          "cwd": "<text:78>",
+          "cliVersion": "<text:7>",
+          "originator": "<text:24>",
+          "source": "vscode",
+          "canAcceptDirectInput": true,
+          "threadSource": null,
+          "agentNickname": null,
+          "agentRole": null,
+          "gitInfo": null,
+          "name": null,
+          "daybreakEnabled": null,
+          "turns": []
+        },
+        "model": "gpt-6.2-sol",
+        "modelProvider": "<text:6>",
+        "serviceTier": null,
+        "disabledPluginIds": [],
+        "cwd": "<text:78>",
+        "runtimeWorkspaceRoots": ["<text:78>"],
+        "instructionSources": [],
+        "approvalPolicy": "<text:9>",
+        "approvalsReviewer": "<text:4>",
+        "sandbox": {
+          "type": "readOnly",
+          "networkAccess": false
+        },
+        "activePermissionProfile": null,
+        "reasoningEffort": "<text:6>",
+        "collaborationMode": {
+          "mode": "<text:7>",
+          "settings": {
+            "model": "gpt-6.2-sol",
+            "reasoning_effort": "<text:6>",
+            "developer_instructions": null
+          }
+        },
+        "multiAgentMode": "<text:19>",
+        "initialTurnsPage": null,
+        "turnsBackwardsCursor": "<text-with-ids:126>",
+        "itemsBackwardsCursor": "<text-with-ids:144>"
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 3,
+      "method": "turn/start",
+      "params": {
+        "threadId": "<id-1>",
+        "clientUserMessageId": "<id-29>",
+        "input": [
+          {
+            "type": "text",
+            "text": "<text:67>",
+            "text_elements": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/tokenUsage/updated",
+      "params": {
+        "threadId": "<id-1>",
+        "turnId": "<id-30>",
+        "tokenUsage": {
+          "total": {
+            "totalTokens": 63279,
+            "inputTokens": 63224,
+            "cachedInputTokens": 37504,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 55,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 16140,
+            "inputTokens": 16130,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 10,
+            "reasoningOutputTokens": 0
+          },
+          "modelContextWindow": 475000
+        }
+      },
+      "emittedAtMs": 1795649634159
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 3,
+      "result": {
+        "turn": {
+          "id": "<id-31>",
+          "rootTurnId": "<id-31>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": null,
+          "completedAt": null,
+          "durationMs": null
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-1>",
+        "status": {
+          "type": "active",
+          "activeFlags": []
+        }
+      },
+      "emittedAtMs": 1795649634173
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/started",
+      "params": {
+        "threadId": "<id-1>",
+        "turn": {
+          "id": "<id-31>",
+          "rootTurnId": "<id-31>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": 1795649634,
+          "completedAt": null,
+          "durationMs": null
+        }
+      },
+      "emittedAtMs": 1795649634173
+    }
+  }
+]

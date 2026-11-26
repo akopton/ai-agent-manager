@@ -137,6 +137,7 @@ const conversationErrorStatus = (code: ConversationErrorCode): number => {
     case 'task_proposal_not_editable':
     case 'task_proposal_source_invalid':
     case 'conversation_source_access_required':
+    case 'native_session_unavailable':
       return 409;
   }
 };

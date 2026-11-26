@@ -281,6 +281,9 @@ export const conversationErrorCodes = [
   // C4 — project-aware conversations.
   /** Project-Aware Chat needs the project's current source-sharing permission. */
   'conversation_source_access_required',
+  // C5.2e — native-session pilot.
+  /** The pilot is off, or the conversation's runtime has no native sessions. */
+  'native_session_unavailable',
 ] as const;
 
 export const conversationErrorCodeSchema = z.enum(conversationErrorCodes);

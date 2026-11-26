@@ -438,6 +438,7 @@ export {
   sourceRepositoryIdentitySchema,
   projectSourceDisclosure,
   renderRepositoryCatalog,
+  renderRepositoryContext,
   repositoryContextLimits,
   repositoryContextRecordSchema,
   repositoryContextSelections,
@@ -472,3 +473,4 @@ export {
 export * from './conversation-telemetry.js';
 
 export * from './provider-account-usage.js';
+export * from './native-session.js';

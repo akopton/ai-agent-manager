@@ -99,6 +99,31 @@ const claudeConversation = runtimeSecurityProfileSchema.parse({
   ],
 });
 
+/**
+ * C5.2e — Claude Code native-session pilot profile. Identical to `claude-conversation-no-tools`
+ * except that `--no-session-persistence` is absent, because a persisted session is what
+ * `--resume` needs. Every flag is re-applied on every launch (flags are per process, including on
+ * resume). Evidence (2026-11-26, Claude Code 2.1.317, authenticated, disposable directories,
+ * `prototypes/native-sessions/src/pilot-gate.ts`): `init.tools` was `[]` on create and on resume;
+ * `get_context_usage` answered after `result` in the same process; the only file written for the
+ * session was `<config>/projects/<cwd-slug>/<session>.jsonl`. Capabilities stay `unverified`.
+ */
+const claudeNativeSessionConversation = runtimeSecurityProfileSchema.parse({
+  ...claudeConversation,
+  id: 'claude-conversation-native-session-no-tools',
+  launchArguments: claudeConversation.launchArguments.filter(
+    (argument) => argument !== '--no-session-persistence',
+  ),
+  capabilities: claudeConversation.capabilities.map((capability) =>
+    capability.control === 'untrusted_config_isolation'
+      ? {
+          ...capability,
+          notes: `${capability.notes} Session persistence is on: Claude Code writes the session transcript under its own configuration directory.`,
+        }
+      : capability,
+  ),
+});
+
 const codexConversation = runtimeSecurityProfileSchema.parse({
   id: 'codex-conversation-read-only',
   runtime: 'codex',
@@ -184,8 +209,18 @@ const deepFreeze = <T>(value: T): T => {
 export const conversationSecurityProfiles: Readonly<Record<AgentRuntime, RuntimeSecurityProfile>> =
   deepFreeze({ claude: claudeConversation, codex: codexConversation });
 
+/** C5.2e: native-session profiles. Codex has none (its tool surface cannot be disabled). */
+export const nativeSessionSecurityProfiles: Readonly<
+  Partial<Record<AgentRuntime, RuntimeSecurityProfile>>
+> = deepFreeze({ claude: claudeNativeSessionConversation });
+
 export const getConversationSecurityProfile = (runtime: AgentRuntime): RuntimeSecurityProfile =>
   conversationSecurityProfiles[runtime];
+
+/** The native-session pilot profile, or `undefined` for a runtime without one (Codex). */
+export const getNativeSessionSecurityProfile = (
+  runtime: AgentRuntime,
+): RuntimeSecurityProfile | undefined => nativeSessionSecurityProfiles[runtime];
 
 /** How each runtime's conversation invocation is completed after the profile arguments. */
 export const conversationInvocationShape: Readonly<
@@ -256,4 +291,32 @@ export const conversationInvocationShape: Readonly<
       '-C',
     ],
   },
+});
+
+/**
+ * C5.2e: how a Claude native-session invocation is completed. The session argument
+ * (`--session-id <uuid>` to create, `--resume <uuid>` to continue) is added by
+ * `prepareConversationTurn` and is the only session option allowed; everything else the fresh
+ * Claude shape forbids stays forbidden.
+ */
+export const nativeSessionInvocationShape: Readonly<{
+  requiredOptions: readonly string[];
+  sessionOptions: readonly ['--session-id', '--resume'];
+  outputArguments: readonly string[];
+  forbiddenOptions: readonly string[];
+}> = deepFreeze({
+  requiredOptions: [
+    '--tools',
+    '--disable-slash-commands',
+    '--safe-mode',
+    '--session-id',
+    '--resume',
+    '--input-format',
+    '--model',
+  ],
+  sessionOptions: ['--session-id', '--resume'] as const,
+  outputArguments: ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'],
+  forbiddenOptions: conversationInvocationShape.claude.forbiddenOptions.filter(
+    (option) => option !== '--session-id' && option !== '--resume',
+  ),
 });

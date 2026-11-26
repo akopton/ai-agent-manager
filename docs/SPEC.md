@@ -1019,3 +1019,16 @@ No scheduler, source-retrieval expansion, publication capability or shell permis
   reconstruct application history/sources; summing consumed tokens cannot measure a persistent
   provider context window. C5.2d is the next native-session/context-measurement feasibility milestone,
   not authorization to migrate the runtime.
+
+## 25. C5.2e — Claude native sessions pilot (2026-11-26)
+
+- Native sessions are **off** for every conversation, including all existing ones, until the operator explicitly enables them per conversation in Conversation settings. That needs the installation's pilot flag, a Claude Code conversation, and acknowledgement of the shown disclosure. Disabling is always available and returns the conversation to fresh invocations.
+- While enabled, Claude Code keeps the conversation in its own session between replies, and stores a transcript locally under its configuration directory, outside the AI Agent Manager database. The saved history in AI Agent Manager stays authoritative.
+- These events reset the session and seed a new one from the saved history:
+  - Stop, a failed or interrupted reply, Retry, and a worker restart during a reply;
+  - a change of model, runtime, language or context mode;
+  - a change of Claude Code version, launch policy or source-sharing permission.
+  The header and settings explain the latest reset.
+- When a session is reset or the pilot is turned off, AI Agent Manager deletes the transcript file it created and reports the outcome. It does not claim complete erasure of provider-side or other copies.
+- The conversation header shows one context indicator. For an active native session, it shows Claude Code's reported tokens in use and the effective limit, with a percentage derived from those two values. It says when the value is estimated, stale, or read before the current reply. The compaction reserve and threshold are in the tooltip and settings. Otherwise it shows Unavailable. Accumulated token usage is never shown as occupancy.
+- Codex conversations always use fresh invocations.

@@ -46,6 +46,9 @@ export const normalizeAgentEvent = (event: AgentEvent): RecordedEvent => {
             : { reportedModelId: truncateText(event.reportedModelId, 200) }),
         },
       };
+    case 'context_usage':
+      // Only native conversation sessions request it (C5.2e); never sent by task runs.
+      return { kind: 'context_usage', payload: { reported: event.usage !== null } };
     case 'provider_notice':
       return { kind: 'provider_notice', payload: { message: text(event.message, 1_000) } };
     case 'stderr':

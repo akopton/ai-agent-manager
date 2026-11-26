@@ -324,6 +324,11 @@ export const conversationTurnErrorCodes = [
   'repository_unavailable',
   /** Reading the repository failed (Git error, limits); nothing was sent. */
   'repository_context_failed',
+  // C5.2e — native-session pilot.
+  /** The native session could not be prepared, created or resumed; it was reset. */
+  'native_session_failed',
+  /** Claude Code reported available tools in a native session; the reply was discarded. */
+  'native_session_tool_policy',
 ] as const;
 
 export type ConversationTurnErrorCode = (typeof conversationTurnErrorCodes)[number];

@@ -10,6 +10,7 @@ import {
 import { eq } from 'drizzle-orm';
 import type { DatabaseConnection } from './client.js';
 import type { Transaction } from './conversations.js';
+import { invalidateProjectAwareNativeSessions } from './native-session-invalidation.js';
 import { projects } from './schema.js';
 
 // C4 — the per-project permission to share repository content with AI Conversations. It is
@@ -116,6 +117,9 @@ export const setProjectSourceAccess = (
           );
         }
       }
+      // C5.2e: any change of the permission stops reuse of Project-Aware native sessions, which may
+      // hold repository excerpts shared under the previous permission.
+      invalidateProjectAwareNativeSessions(tx, current.id, 'source_access_changed', now);
       return tx
         .update(projects)
         .set(

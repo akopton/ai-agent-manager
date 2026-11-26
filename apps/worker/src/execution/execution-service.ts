@@ -64,6 +64,13 @@ export type ExecutionServiceOptions = Omit<RunExecutorOptions, 'workerInstanceId
   databasePath?: string;
   /** @internal Tests only: conversation turn timeout. */
   conversationTurnTimeoutMs?: number;
+  /**
+   * C5.2e: the Claude native-session pilot. Defaults to the worker's
+   * `AI_AGENT_MANAGER_NATIVE_SESSIONS_PILOT=1`.
+   */
+  nativeSessionsPilot?: boolean;
+  /** C5.2e: Claude Code's configuration directory (transcript cleanup); tests use a temp one. */
+  claudeConfigDirectory?: string;
 };
 
 export type ExecutionService = {
@@ -132,6 +139,12 @@ export const createExecutionService = (options: ExecutionServiceOptions): Execut
             ? {}
             : { detectionOptions: options.detectionOptions }),
           ...(options.limits === undefined ? {} : { limits: options.limits }),
+          ...(options.nativeSessionsPilot === undefined
+            ? {}
+            : { nativeSessionsPilot: options.nativeSessionsPilot }),
+          ...(options.claudeConfigDirectory === undefined
+            ? {}
+            : { claudeConfigDirectory: options.claudeConfigDirectory }),
         });
   let timer: NodeJS.Timeout | undefined;
   let ticking = false;

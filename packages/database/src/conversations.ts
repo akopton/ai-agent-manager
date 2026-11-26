@@ -19,6 +19,7 @@ import {
 import { and, asc, count, desc, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DatabaseConnection } from './client.js';
+import { invalidateActiveNativeSession } from './native-session-invalidation.js';
 import {
   conversationMessages,
   conversations,
@@ -365,6 +366,18 @@ export const updateConversation = (
         'The conversation settings changed in the meantime. Reload the page and try again.',
       );
     }
+    // C5.2e: a native session is bound to these settings; the next reply starts a new one.
+    const reason =
+      updated.agentRuntime !== current.agentRuntime
+        ? 'runtime_changed'
+        : updated.modelId !== current.modelId
+          ? 'model_changed'
+          : updated.languageMode !== current.languageMode
+            ? 'language_changed'
+            : updated.contextMode !== current.contextMode
+              ? 'context_mode_changed'
+              : null;
+    if (reason !== null) invalidateActiveNativeSession(tx, current.id, reason, now);
     return updated;
   }, immediate);
 };

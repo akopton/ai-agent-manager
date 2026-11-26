@@ -5,8 +5,10 @@ import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { isAbsolute, join, relative } from 'node:path';
 import {
   getAgentAdapter,
+  getNativeSessionSecurityProfile,
   prepareConversationTurn,
   startConversationTurn,
+  type ConversationTurnRequest,
   type AgentEvent,
   type AgentHandle,
   type AgentRunResult,
@@ -22,7 +24,18 @@ import {
   composeProjectAwarePrompt,
   composeSourceTaskProposalPrompt,
   composeTaskProposalPrompt,
+  composeNativeSessionDelta,
   conversationDisclosure,
+  isNativeSessionPilotEnabled,
+  measureClaudeContextUsage,
+  nativeSessionPolicyVersion,
+  renderRepositoryContext,
+  supportsNativeSessions,
+  type ClaudeContextUsage,
+  type ComposedConversationPrompt,
+  type NativeSessionContextManifest,
+  type NativeSessionInvalidationReason,
+  type ProviderTelemetry,
   conversationQueuedTurnMaxAgeMs,
   conversationTurnTimeoutMs,
   conversationHistoryBudget,
@@ -39,7 +52,18 @@ import {
   type TaskProposalGenerationErrorCode,
 } from '@ai-agent-manager/core';
 import {
+  abandonNativeSessionTurn,
   claimConversationTurn,
+  confirmNativeSessionTurn,
+  invalidateNativeSessionForFreshTurn,
+  listNativeSessionCleanups,
+  markNativeSessionLaunched,
+  nativeSessionOptedIn,
+  planNativeSessionTurn,
+  reconcileNativeSessions,
+  recordNativeSessionCleanup,
+  type NativeSessionLaunchFacts,
+  type NativeSessionTurnPlan,
   claimTaskProposalGeneration,
   evaluateStoredProjectSourceAccess,
   expireQueuedConversationTurns,
@@ -65,6 +89,12 @@ import {
 } from '@ai-agent-manager/database';
 import { authorizeConversationTurn } from '@ai-agent-manager/orchestrator';
 import type { Logger } from '../logger.js';
+import {
+  claudeConfigDirectory,
+  nativeSessionDirectory,
+  prepareNativeSessionDirectory,
+  removeNativeSessionFiles,
+} from './native-session-files.js';
 import {
   describeRepositoryFailure,
   fallbackRepositoryPlan,
@@ -102,6 +132,13 @@ export type ConversationTurnServiceOptions = {
   maxActivePerRuntime?: number;
   turnTimeoutMs?: number;
   queuedMaxAgeMs?: number;
+  /**
+   * C5.2e: whether the Claude native-session pilot is on. Defaults to
+   * `AI_AGENT_MANAGER_NATIVE_SESSIONS_PILOT=1` in the worker's environment.
+   */
+  nativeSessionsPilot?: boolean;
+  /** C5.2e: Claude Code's configuration directory, for transcript cleanup. */
+  claudeConfigDirectory?: string;
   /** @internal Tests only: fake CLIs. */
   detectionOptions?: Partial<Record<AgentRuntime, CliDetectionOptions>>;
   /** @internal Tests only: tighter limits. */
@@ -156,6 +193,55 @@ type CliJob = {
    * Project-aware turns use it to re-read the project's source-sharing permission.
    */
   beforeLaunch?: () => Failure | null | Promise<Failure | null>;
+  /** C5.2e: run in the conversation's Claude native session instead of a fresh invocation. */
+  native?: NativeJob;
+};
+
+/** The launch details of one native turn, decided after CLI detection. */
+type NativeLaunch = {
+  plan: NativeSessionTurnPlan;
+  prompt: string;
+  modelId: string | null;
+  sentReferenceIds: string[];
+  manifestJson: string;
+  context: InvocationContext;
+};
+
+/** Native-session state of one CLI job; filled while it runs. */
+type NativeJob = {
+  prepare: (facts: NativeSessionLaunchFacts) => Promise<NativeLaunch>;
+  launch: NativeLaunch | null;
+  /** The CLI process was started: the provider may hold the message from here on. */
+  started: boolean;
+  availableToolCount: number | null;
+  usage: ClaudeContextUsage | null;
+  compactions: ProviderTelemetry['compactions'];
+};
+
+const createNativeJob = (prepare: NativeJob['prepare']): NativeJob => ({
+  prepare,
+  launch: null,
+  started: false,
+  availableToolCount: null,
+  usage: null,
+  compactions: [],
+});
+
+/**
+ * Why a native generation must not be reused after a turn that produced no confirmed reply, or
+ * `null` when no CLI process was started (the provider never saw the message).
+ */
+export const nativeInvalidationReason = (
+  started: boolean,
+  result: ConversationTurnFinish,
+): NativeSessionInvalidationReason | null => {
+  if (result.status === 'completed') return null;
+  if (!started) return result.errorCode === 'worker_error' ? 'turn_failed' : null;
+  if (result.status === 'cancelled') return 'operator_stop';
+  if (result.status === 'interrupted') return 'turn_interrupted';
+  if (result.errorCode === 'native_session_tool_policy') return 'tool_policy_violation';
+  if (result.errorMessage?.includes('No conversation found') === true) return 'resume_failed';
+  return 'turn_failed';
 };
 
 const noReply = 'No reply was stored.';
@@ -222,6 +308,10 @@ export const createConversationTurnService = (
   const turnTimeoutMs = options.turnTimeoutMs ?? conversationTurnTimeoutMs;
   const queuedMaxAgeMs = options.queuedMaxAgeMs ?? conversationQueuedTurnMaxAgeMs;
   const active = new Map<string, ActiveWork>();
+  const nativePilot = options.nativeSessionsPilot ?? isNativeSessionPilotEnabled(process.env);
+  const configDirectory = options.claudeConfigDirectory ?? claudeConfigDirectory();
+  const cleanupAttempted = new Set<string>();
+  let cleaning = false;
 
   const finish = (turnId: string, value: ConversationTurnFinish): void => {
     try {
@@ -293,9 +383,13 @@ export const createConversationTurnService = (
     ...listProjects(db).flatMap((project) => [project.localPath, project.gitCommonDir]),
   ];
 
-  const createScratchDirectory = async (): Promise<{ root: string; path: string }> => {
+  const canonicalScratchRoot = async (): Promise<string> => {
     await mkdir(options.scratchRoot, { recursive: true, mode: 0o700 });
-    const root = await realpath(options.scratchRoot);
+    return realpath(options.scratchRoot);
+  };
+
+  const createScratchDirectory = async (): Promise<{ root: string; path: string }> => {
+    const root = await canonicalScratchRoot();
     const path = await realpath(await mkdtemp(join(root, 'turn-')));
     return { root, path };
   };
@@ -335,13 +429,51 @@ export const createConversationTurnService = (
       const { installation } = detection;
       job.progress({ cliVersion: installation.version });
 
-      const scratch = await createScratchDirectory();
-      scratchHolder.current = scratch;
+      const native = job.native;
+      let prompt = job.prompt;
+      let modelId = job.modelId;
+      let diagnosticsContext = job.diagnostics?.context;
+      let nativeSession: ConversationTurnRequest['nativeSession'];
+      let scratch: { root: string; path: string };
+      if (native === undefined) {
+        scratch = await createScratchDirectory();
+        scratchHolder.current = scratch;
+      } else {
+        // C5.2e: plan the generation (bound to this CLI version and profile) before the gate.
+        const profile = getNativeSessionSecurityProfile(runtime);
+        if (profile === undefined) {
+          return failed({
+            errorCode: 'native_session_failed',
+            errorMessage: `${runtimeNames[runtime]} has no native-session profile. ${job.nothingStored}`,
+          });
+        }
+        const launch = await native.prepare({
+          cliVersion: installation.version,
+          launchProfileId: profile.id,
+          policyVersion: nativeSessionPolicyVersion,
+          disclosureVersion: conversationDisclosure.version,
+        });
+        native.launch = launch;
+        prompt = launch.prompt;
+        modelId = launch.modelId;
+        diagnosticsContext = launch.context;
+        job.progress({ contextManifestJson: launch.manifestJson });
+        const root = await canonicalScratchRoot();
+        scratch = {
+          root,
+          path: await prepareNativeSessionDirectory(root, launch.plan.generation.sessionDirectory),
+        };
+        nativeSession = {
+          mode: launch.plan.mode,
+          sessionId: launch.plan.generation.providerSessionId,
+        };
+      }
       const request = {
         turnId: job.id,
-        prompt: job.prompt,
-        modelId: job.modelId,
+        prompt,
+        modelId,
         scratchDirectory: scratch.path,
+        ...(nativeSession === undefined ? {} : { nativeSession }),
       };
       const preparation = prepareConversationTurn(installation, request);
       if (!preparation.ok) {
@@ -379,12 +511,13 @@ export const createConversationTurnService = (
       const authorization = await authorizeConversationTurn(
         {
           policy: { mode: 'trusted_local', version: 1, acceptance, timeoutMs: turnTimeoutMs },
-          turn: { turnId: job.id, prompt: job.prompt },
+          turn: { turnId: job.id, prompt },
           runtime,
           installation,
-          modelId: job.modelId,
+          modelId,
           invocation: plan.invocation,
           scratchDirectory: scratch.path,
+          ...(nativeSession === undefined ? {} : { nativeSession }),
         },
         {
           enabled: consent.enabled,
@@ -412,7 +545,21 @@ export const createConversationTurnService = (
       const messages: string[] = [];
       let reportedModelId: string | null = null;
       const emit = (event: AgentEvent): void => {
-        if (event.type === 'started' && job.diagnostics !== undefined && entry.kind === 'turn') {
+        if (native !== undefined) {
+          if (event.type === 'metadata' && event.availableToolCount !== undefined) {
+            native.availableToolCount = event.availableToolCount;
+          }
+          if (event.type === 'metadata' && event.telemetry !== undefined) {
+            native.compactions = event.telemetry.compactions;
+          }
+          if (event.type === 'context_usage') native.usage = event.usage;
+        }
+        if (
+          event.type === 'started' &&
+          job.diagnostics !== undefined &&
+          diagnosticsContext !== undefined &&
+          entry.kind === 'turn'
+        ) {
           telemetry.invocation = {
             id: randomUUID(),
             stage: job.diagnostics.stage,
@@ -421,7 +568,7 @@ export const createConversationTurnService = (
             endedAt: null,
             cliVersion: installation.version,
             reportedModelId: null,
-            context: job.diagnostics.context,
+            context: diagnosticsContext,
             provider: { usage: null, usageSource: null, models: [], compactions: [] },
           };
           entry.invocations.push(telemetry.invocation);
@@ -441,6 +588,14 @@ export const createConversationTurnService = (
           }
         }
       };
+      if (native?.launch != null) {
+        // From here on the provider may hold the message: an unconfirmed outcome resets.
+        markNativeSessionLaunched(db, {
+          generationId: native.launch.plan.generation.id,
+          turnId: job.id,
+          now: now(),
+        });
+      }
       const started = await startConversationTurn({
         installation,
         request,
@@ -455,6 +610,7 @@ export const createConversationTurnService = (
         });
       }
       entry.handle = started.handle;
+      if (native !== undefined) native.started = true;
       job.progress({ pid: started.handle.pid, startedAt: now() });
       logger.info(
         `${entry.kind === 'turn' ? 'Conversation turn' : 'Proposal generation'} ${job.id}: started ${runtime} (pid ${started.handle.pid ?? 'unknown'}, own process group).`,
@@ -468,11 +624,25 @@ export const createConversationTurnService = (
         return stopped(entry.stopReason ?? 'operator', result.signal, job.nothingStored);
       }
       if (result.status === 'failed') {
-        return failed(describeCliFailure(runtime, job.modelId, result, job.nothingStored), {
+        return failed(describeCliFailure(runtime, modelId, result, job.nothingStored), {
           exitCode: result.exitCode,
           signal: result.signal,
           effectiveModelId,
         });
+      }
+      if (native !== undefined && native.availableToolCount !== 0) {
+        // Fail closed: a native session must start without any tools on every launch.
+        return failed(
+          {
+            errorCode: 'native_session_tool_policy',
+            errorMessage: `Claude Code ${
+              native.availableToolCount === null
+                ? 'did not report its tool list'
+                : `reported ${native.availableToolCount} available tools`
+            } in a native session, where none are allowed. The reply was discarded and the session will be reset. ${job.nothingStored}`,
+          },
+          { exitCode: result.exitCode, effectiveModelId },
+        );
       }
       const reply = messages.join('\n\n').trim();
       if (reply === '') {
@@ -503,6 +673,18 @@ export const createConversationTurnService = (
         errorMessage: `The worker failed while handling this ${entry.kind === 'turn' ? 'turn' : 'proposal request'}. ${job.nothingStored}`,
       });
     }
+    const sessionId = job.native?.launch?.plan.generation.providerSessionId;
+    if (
+      sessionId !== undefined &&
+      outcome.status !== 'completed' &&
+      outcome.errorMessage !== null
+    ) {
+      // The provider session ID is a resume capability; it never reaches stored messages.
+      outcome = {
+        ...outcome,
+        errorMessage: outcome.errorMessage.replaceAll(sessionId, '[native session]'),
+      };
+    }
     const directory = scratchHolder.current;
     if (telemetry.invocation !== null) {
       telemetry.invocation.status = outcome.status;
@@ -517,15 +699,158 @@ export const createConversationTurnService = (
     return outcome;
   };
 
+  /**
+   * C5.2e: after the turn's outcome is stored, confirms the native generation (checkpoint, pinned
+   * model, measurement) or abandons it. Never throws.
+   */
+  const settleNativeTurn = (
+    turnId: string,
+    native: NativeJob | undefined,
+    result: ConversationTurnFinish,
+  ): void => {
+    const launch = native?.launch;
+    if (native === undefined || launch == null) return;
+    const generation = launch.plan.generation;
+    try {
+      if (result.status === 'completed') {
+        const measurement = measureClaudeContextUsage(native.usage, {
+          cliVersion: generation.cliVersion,
+          generation: generation.generation,
+          measuredAt: now(),
+          afterTurnId: turnId,
+          compactions: native.compactions.map((compaction) => ({
+            trigger: compaction.trigger,
+            preTokens: compaction.preTokens,
+            postTokens: null,
+          })),
+        });
+        confirmNativeSessionTurn(db, {
+          generationId: generation.id,
+          turnId,
+          reportedModelId: result.effectiveModelId,
+          sentReferenceIds: launch.sentReferenceIds,
+          contextMeasurementJson: JSON.stringify(measurement),
+          now: now(),
+        });
+      } else {
+        abandonNativeSessionTurn(db, {
+          generationId: generation.id,
+          turnId,
+          reason: nativeInvalidationReason(native.started, result),
+          now: now(),
+        });
+      }
+    } catch (error) {
+      logger.error(`Conversation turn ${turnId}: the native session could not be updated.`, error);
+    }
+  };
+
   /** Finishes a turn, letting an operator Stop recorded meanwhile win over a late outcome. */
-  const finishTurn = (turnId: string, outcome: CliOutcome): void => {
+  const finishTurn = (turnId: string, outcome: CliOutcome, native?: NativeJob): void => {
     let result = outcome;
     if (findConversationTurn(db, turnId)?.status === 'stopping' && outcome.status !== 'completed') {
       result = stopped('operator', outcome.status === 'cancelled' ? outcome.signal : null);
     }
     finish(turnId, result);
+    settleNativeTurn(turnId, native, result);
     logger.info(`Conversation turn ${turnId}: ${result.status}.`);
   };
+
+  /**
+   * C5.2e: whether this claimed turn runs in a native session. A turn that runs fresh while the
+   * conversation still has an active generation invalidates it, because the session would no
+   * longer mirror the history.
+   */
+  const usesNativeSession = (claim: ClaimedConversationTurn): boolean => {
+    const { conversation, turn } = claim;
+    const reason: NativeSessionInvalidationReason | null = !supportsNativeSessions(
+      turn.agentRuntime,
+    )
+      ? 'runtime_changed'
+      : !nativeSessionOptedIn(conversation)
+        ? 'disabled'
+        : !nativePilot
+          ? 'pilot_disabled'
+          : null;
+    if (reason === null) return true;
+    try {
+      invalidateNativeSessionForFreshTurn(db, conversation.id, reason, now());
+    } catch (error) {
+      logger.error(`Conversation turn ${turn.id}: a native session could not be reset.`, error);
+    }
+    return false;
+  };
+
+  /**
+   * C5.2e: the native job of a claimed turn. `full` is the complete fresh-invocation prompt (the
+   * seed of a new generation); `repositoryContext` is the Project-Aware context for this message.
+   */
+  const nativeJobFor = (
+    claim: ClaimedConversationTurn,
+    references: readonly ConversationReferenceSnapshot[],
+    full: { prompt: string; manifest: object },
+    repositoryContext: string | null,
+    contextFor: (prompt: string, seeded: boolean) => InvocationContext,
+  ): NativeJob =>
+    createNativeJob(async (facts) => {
+      const root = await canonicalScratchRoot();
+      const plan = planNativeSessionTurn(db, {
+        turnId: claim.turn.id,
+        checkpointSequence: claim.history.at(-1)?.sequence ?? 0,
+        facts,
+        createGenerationId: randomUUID,
+        createSessionId: randomUUID,
+        sessionDirectoryFor: (id) => nativeSessionDirectory(root, id),
+        now: now(),
+      });
+      const { generation } = plan;
+      if (plan.mode === 'create') {
+        return {
+          plan,
+          prompt: full.prompt,
+          modelId: claim.turn.requestedModelId,
+          sentReferenceIds: references.map((item) => item.sourceId),
+          manifestJson: JSON.stringify({
+            ...full.manifest,
+            nativeSession: {
+              generation: generation.generation,
+              mode: 'create',
+              checkpointSequence: 0,
+            },
+          }),
+          context: contextFor(full.prompt, true),
+        };
+      }
+      const delta = composeNativeSessionDelta({
+        message: claim.userMessage.content,
+        references,
+        alreadySentReferenceIds: new Set(plan.sentReferenceIds),
+        repositoryContext,
+      });
+      const manifest: NativeSessionContextManifest = {
+        version: 1,
+        nativeSession: {
+          generation: generation.generation,
+          mode: 'resume',
+          checkpointSequence: generation.checkpointSequence,
+        },
+        languageMode: claim.turn.languageMode,
+        includedSequences: [],
+        omittedMessages: 0,
+        historyCharacters: 0,
+        messageCharacters: claim.userMessage.content.length,
+        notesExcluded: claim.notesExcluded,
+        repeatedReferences: delta.repeatedReferences,
+      };
+      return {
+        plan,
+        prompt: delta.prompt,
+        modelId: generation.pinnedModelId,
+        sentReferenceIds: delta.sentReferenceIds,
+        manifestJson: JSON.stringify(manifest),
+        context: contextFor(delta.prompt, false),
+      };
+    });
 
   /**
    * C4 — a Project-Aware turn: re-check the source-sharing permission and the repository, list
@@ -538,6 +863,7 @@ export const createConversationTurnService = (
     claim: ClaimedConversationTurn,
     entry: ActiveWork,
     references: readonly ConversationReferenceSnapshot[],
+    useNative: boolean,
   ): Promise<void> => {
     const { turn, userMessage, conversation } = claim;
     const name = runtimeNames[turn.agentRuntime];
@@ -707,6 +1033,22 @@ export const createConversationTurnService = (
       contextManifestJson: JSON.stringify(manifest),
       repositoryContextJson: JSON.stringify(retrieved.record),
     });
+    // C5.2e: only the answer uses the native session; file selection above stays stateless.
+    const native = useNative
+      ? nativeJobFor(
+          claim,
+          references,
+          { prompt, manifest },
+          renderRepositoryContext(retrieved.record, retrieved.excerpts),
+          (text, seeded) =>
+            measureInvocationContext({
+              prompt: text,
+              history: seeded ? claim.history : [],
+              historyLimit: repositoryContextLimits.answerHistoryBudget,
+              repository: retrieved,
+            }),
+        )
+      : undefined;
     const outcome = await runCli(
       {
         id: turn.id,
@@ -726,6 +1068,7 @@ export const createConversationTurnService = (
         nothingStored: noReply,
         emptyMessage: `${name} finished without a reply. Nothing was stored; retry or rephrase the message.`,
         beforeLaunch: sourceLaunchCheck,
+        ...(native === undefined ? {} : { native }),
       },
       entry,
     );
@@ -739,7 +1082,7 @@ export const createConversationTurnService = (
         }),
       });
     }
-    finishTurn(turn.id, outcome);
+    finishTurn(turn.id, outcome, native);
   };
 
   const runTurn = async (claim: ClaimedConversationTurn, entry: ActiveWork): Promise<void> => {
@@ -767,12 +1110,13 @@ export const createConversationTurnService = (
         references.filter((item) => item.kind === 'note' && claim.noteIds.includes(item.sourceId))
           .length,
     };
+    const useNative = usesNativeSession(claim);
     if (claim.turn.contextMode === 'project_aware') {
-      await runProjectAwareTurn(contextClaim, entry, references);
+      await runProjectAwareTurn(contextClaim, entry, references, useNative);
       return;
     }
     const { turn, userMessage } = claim;
-    const { prompt, manifest } = composeConversationPrompt({
+    const composed: ComposedConversationPrompt = composeConversationPrompt({
       runtime: turn.agentRuntime,
       languageMode: turn.languageMode,
       history: claim.history,
@@ -780,13 +1124,23 @@ export const createConversationTurnService = (
       notesExcluded: contextClaim.notesExcluded,
       references,
     });
+    const { prompt, manifest } = composed;
     updateConversationTurnProgress(
       db,
       turn.id,
       { contextManifestJson: JSON.stringify(manifest) },
       now(),
     );
-    let outcome = await runCli(
+    const native = useNative
+      ? nativeJobFor(contextClaim, references, composed, null, (text, seeded) =>
+          measureInvocationContext({
+            prompt: text,
+            history: seeded ? claim.history : [],
+            historyLimit: conversationHistoryBudget,
+          }),
+        )
+      : undefined;
+    const outcome = await runCli(
       {
         id: turn.id,
         runtime: turn.agentRuntime,
@@ -803,18 +1157,12 @@ export const createConversationTurnService = (
         },
         nothingStored: noReply,
         emptyMessage: `${runtimeNames[turn.agentRuntime]} finished without a reply. Nothing was stored; retry or rephrase the message.`,
+        ...(native === undefined ? {} : { native }),
       },
       entry,
     );
     // An operator Stop recorded while the CLI was finishing still wins over a late reply.
-    if (
-      findConversationTurn(db, turn.id)?.status === 'stopping' &&
-      outcome.status !== 'completed'
-    ) {
-      outcome = stopped('operator', outcome.status === 'cancelled' ? outcome.signal : null);
-    }
-    finish(turn.id, outcome);
-    logger.info(`Conversation turn ${turn.id}: ${outcome.status}.`);
+    finishTurn(turn.id, outcome, native);
   };
 
   /** Turns a completed CLI reply into stored draft proposals, or a `malformed_output` failure. */
@@ -942,6 +1290,13 @@ export const createConversationTurnService = (
   };
 
   const reconcile = (): void => {
+    // C5.2e: a native generation left in flight by a stopped worker may hold anything; reset it.
+    try {
+      const reset = reconcileNativeSessions(db, now());
+      if (reset > 0) logger.info(`Reset ${reset} native session(s) left in flight.`);
+    } catch (error) {
+      logger.error('Native sessions could not be reconciled.', error);
+    }
     for (const turn of listRunningConversationTurns(db)) {
       if (turn.workerInstanceId === workerInstanceId) continue;
       finish(turn.id, {
@@ -980,7 +1335,46 @@ export const createConversationTurnService = (
     }
   };
 
+  /**
+   * C5.2e: deletes the transcripts of retired generations (nothing in flight). A failure is
+   * recorded and retried after the next worker start only.
+   */
+  const cleanupNativeSessions = async (): Promise<void> => {
+    if (cleaning) return;
+    const pending = listNativeSessionCleanups(db).filter(
+      (generation) => !cleanupAttempted.has(generation.id),
+    );
+    if (pending.length === 0) return;
+    cleaning = true;
+    try {
+      const root = await canonicalScratchRoot();
+      for (const generation of pending) {
+        cleanupAttempted.add(generation.id);
+        const result = await removeNativeSessionFiles({
+          providerSessionId: generation.providerSessionId,
+          sessionDirectory: generation.sessionDirectory,
+          canonicalScratchRoot: root,
+          configDirectory,
+        });
+        recordNativeSessionCleanup(db, {
+          generationId: generation.id,
+          status: result.status,
+          error: result.error,
+          now: now(),
+        });
+        logger.info(
+          `Native session generation ${generation.generation} of a conversation: transcript ${result.status}.`,
+        );
+      }
+    } catch (error) {
+      logger.error('Native session cleanup failed.', error);
+    } finally {
+      cleaning = false;
+    }
+  };
+
   const poll = (): void => {
+    void cleanupNativeSessions();
     const olderThan = now() - queuedMaxAgeMs;
     expireQueuedConversationTurns(db, { olderThan, now: now() });
     expireQueuedTaskProposalGenerations(db, { olderThan, now: now() });

@@ -1,0 +1,972 @@
+[
+  {
+    "direction": "out",
+    "message": {
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "clientInfo": {
+          "name": "<text:24>",
+          "version": "<text:5>"
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 1,
+      "result": {
+        "userAgent": "<text:94>",
+        "codexHome": "<text:21>",
+        "platformFamily": "<text:4>",
+        "platformOs": "<text:5>"
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 2,
+      "method": "model/list",
+      "params": {}
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 2,
+      "result": {
+        "data": [
+          {
+            "id": "<id-43>",
+            "model": "gpt-6.2-sol",
+            "upgrade": null,
+            "upgradeInfo": null,
+            "availabilityNux": null,
+            "displayName": "<text:11>",
+            "description": "<text:47>",
+            "modelSpecialty": null,
+            "hidden": false,
+            "supportedReasoningEfforts": [
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:37>"
+              },
+              {
+                "reasoningEffort": "<text:6>",
+                "description": "<text:53>"
+              },
+              {
+                "reasoningEffort": "<text:4>",
+                "description": "<text:44>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:47>"
+              },
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:48>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:48>"
+              }
+            ],
+            "defaultReasoningEffort": "<text:6>",
+            "inputModalities": ["<text:4>", "<text:5>"],
+            "supportsPersonality": false,
+            "multiAgentVersion": "<text:2>",
+            "additionalSpeedTiers": ["<text:4>"],
+            "serviceTiers": [
+              {
+                "id": "<id-44>",
+                "name": "<text:4>",
+                "description": "<text:25>"
+              }
+            ],
+            "defaultServiceTier": null,
+            "availableAccessPrograms": {
+              "cyber": ["<text:8>"]
+            },
+            "isDefault": true
+          },
+          {
+            "id": "<id-45>",
+            "model": "gpt-6.2-astra",
+            "upgrade": null,
+            "upgradeInfo": null,
+            "availabilityNux": null,
+            "displayName": "<text:13>",
+            "description": "<text:64>",
+            "modelSpecialty": null,
+            "hidden": false,
+            "supportedReasoningEfforts": [
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:37>"
+              },
+              {
+                "reasoningEffort": "<text:6>",
+                "description": "<text:53>"
+              },
+              {
+                "reasoningEffort": "<text:4>",
+                "description": "<text:44>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:47>"
+              },
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:48>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:48>"
+              }
+            ],
+            "defaultReasoningEffort": "<text:3>",
+            "inputModalities": ["<text:4>", "<text:5>"],
+            "supportsPersonality": false,
+            "multiAgentVersion": "<text:2>",
+            "additionalSpeedTiers": ["<text:4>"],
+            "serviceTiers": [
+              {
+                "id": "<id-44>",
+                "name": "<text:4>",
+                "description": "<text:25>"
+              }
+            ],
+            "defaultServiceTier": "<text:8>",
+            "availableAccessPrograms": {
+              "cyber": ["<text:8>"]
+            },
+            "isDefault": false
+          },
+          {
+            "id": "<id-46>",
+            "model": "gpt-6.1-sol",
+            "upgrade": null,
+            "upgradeInfo": null,
+            "availabilityNux": {
+              "message": "<text:99>"
+            },
+            "displayName": "<text:11>",
+            "description": "<text:55>",
+            "modelSpecialty": null,
+            "hidden": false,
+            "supportedReasoningEfforts": [
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:37>"
+              },
+              {
+                "reasoningEffort": "<text:6>",
+                "description": "<text:53>"
+              },
+              {
+                "reasoningEffort": "<text:4>",
+                "description": "<text:44>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:47>"
+              },
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:48>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:48>"
+              }
+            ],
+            "defaultReasoningEffort": "<text:6>",
+            "inputModalities": ["<text:4>", "<text:5>"],
+            "supportsPersonality": false,
+            "multiAgentVersion": "<text:2>",
+            "additionalSpeedTiers": ["<text:4>"],
+            "serviceTiers": [
+              {
+                "id": "<id-44>",
+                "name": "<text:4>",
+                "description": "<text:25>"
+              }
+            ],
+            "defaultServiceTier": null,
+            "availableAccessPrograms": {
+              "cyber": ["<text:8>"]
+            },
+            "isDefault": false
+          },
+          {
+            "id": "<id-47>",
+            "model": "gpt-6.1-terra",
+            "upgrade": null,
+            "upgradeInfo": null,
+            "availabilityNux": null,
+            "displayName": "<text:13>",
+            "description": "<text:69>",
+            "modelSpecialty": null,
+            "hidden": false,
+            "supportedReasoningEfforts": [
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:37>"
+              },
+              {
+                "reasoningEffort": "<text:6>",
+                "description": "<text:53>"
+              },
+              {
+                "reasoningEffort": "<text:4>",
+                "description": "<text:44>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:47>"
+              },
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:48>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:48>"
+              }
+            ],
+            "defaultReasoningEffort": "<text:3>",
+            "inputModalities": ["<text:4>", "<text:5>"],
+            "supportsPersonality": false,
+            "multiAgentVersion": "<text:2>",
+            "additionalSpeedTiers": ["<text:4>"],
+            "serviceTiers": [
+              {
+                "id": "<id-44>",
+                "name": "<text:4>",
+                "description": "<text:10>"
+              }
+            ],
+            "defaultServiceTier": "<text:8>",
+            "availableAccessPrograms": {
+              "cyber": ["<text:8>"]
+            },
+            "isDefault": false
+          },
+          {
+            "id": "<id-48>",
+            "model": "gpt-6-astra",
+            "upgrade": null,
+            "upgradeInfo": null,
+            "availabilityNux": null,
+            "displayName": "<text:11>",
+            "description": "<text:67>",
+            "modelSpecialty": null,
+            "hidden": false,
+            "supportedReasoningEfforts": [
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:37>"
+              },
+              {
+                "reasoningEffort": "<text:6>",
+                "description": "<text:53>"
+              },
+              {
+                "reasoningEffort": "<text:4>",
+                "description": "<text:44>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:47>"
+              },
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:48>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:48>"
+              }
+            ],
+            "defaultReasoningEffort": "<text:3>",
+            "inputModalities": ["<text:4>", "<text:5>"],
+            "supportsPersonality": false,
+            "multiAgentVersion": "<text:2>",
+            "additionalSpeedTiers": ["<text:4>"],
+            "serviceTiers": [
+              {
+                "id": "<id-44>",
+                "name": "<text:4>",
+                "description": "<text:25>"
+              }
+            ],
+            "defaultServiceTier": null,
+            "availableAccessPrograms": {
+              "cyber": ["<text:8>"]
+            },
+            "isDefault": false
+          },
+          {
+            "id": "<id-49>",
+            "model": "gpt-6-sol",
+            "upgrade": null,
+            "upgradeInfo": null,
+            "availabilityNux": null,
+            "displayName": "<text:9>",
+            "description": "<text:42>",
+            "modelSpecialty": null,
+            "hidden": false,
+            "supportedReasoningEfforts": [
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:37>"
+              },
+              {
+                "reasoningEffort": "<text:6>",
+                "description": "<text:53>"
+              },
+              {
+                "reasoningEffort": "<text:4>",
+                "description": "<text:44>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:47>"
+              },
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:48>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:48>"
+              }
+            ],
+            "defaultReasoningEffort": "<text:6>",
+            "inputModalities": ["<text:4>", "<text:5>"],
+            "supportsPersonality": false,
+            "multiAgentVersion": "<text:2>",
+            "additionalSpeedTiers": ["<text:4>"],
+            "serviceTiers": [
+              {
+                "id": "<id-44>",
+                "name": "<text:4>",
+                "description": "<text:10>"
+              }
+            ],
+            "defaultServiceTier": null,
+            "availableAccessPrograms": {
+              "cyber": ["<text:8>"]
+            },
+            "isDefault": false
+          },
+          {
+            "id": "<id-50>",
+            "model": "gpt-6-luna",
+            "upgrade": null,
+            "upgradeInfo": null,
+            "availabilityNux": null,
+            "displayName": "<text:10>",
+            "description": "<text:43>",
+            "modelSpecialty": null,
+            "hidden": false,
+            "supportedReasoningEfforts": [
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:37>"
+              },
+              {
+                "reasoningEffort": "<text:6>",
+                "description": "<text:53>"
+              },
+              {
+                "reasoningEffort": "<text:4>",
+                "description": "<text:44>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:47>"
+              },
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:48>"
+              }
+            ],
+            "defaultReasoningEffort": "<text:6>",
+            "inputModalities": ["<text:4>", "<text:5>"],
+            "supportsPersonality": false,
+            "multiAgentVersion": "<text:2>",
+            "additionalSpeedTiers": ["<text:4>"],
+            "serviceTiers": [
+              {
+                "id": "<id-44>",
+                "name": "<text:4>",
+                "description": "<text:10>"
+              }
+            ],
+            "defaultServiceTier": null,
+            "availableAccessPrograms": {
+              "cyber": ["<text:8>"]
+            },
+            "isDefault": false
+          },
+          {
+            "id": "<id-51>",
+            "model": "gpt-5.6-sol",
+            "upgrade": "<text:11>",
+            "upgradeInfo": {
+              "model": "gpt-6.2-sol",
+              "upgradeCopy": null,
+              "modelLink": null,
+              "migrationMarkdown": "<text:94>",
+              "retirementAt": 1798056000
+            },
+            "availabilityNux": null,
+            "displayName": "<text:11>",
+            "description": "<text:42>",
+            "modelSpecialty": null,
+            "hidden": false,
+            "supportedReasoningEfforts": [
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:37>"
+              },
+              {
+                "reasoningEffort": "<text:6>",
+                "description": "<text:53>"
+              },
+              {
+                "reasoningEffort": "<text:4>",
+                "description": "<text:44>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:47>"
+              },
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:48>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:48>"
+              }
+            ],
+            "defaultReasoningEffort": "<text:6>",
+            "inputModalities": ["<text:4>", "<text:5>"],
+            "supportsPersonality": false,
+            "multiAgentVersion": "<text:2>",
+            "additionalSpeedTiers": ["<text:4>"],
+            "serviceTiers": [
+              {
+                "id": "<id-44>",
+                "name": "<text:4>",
+                "description": "<text:27>"
+              }
+            ],
+            "defaultServiceTier": null,
+            "availableAccessPrograms": {
+              "cyber": ["<text:8>"]
+            },
+            "isDefault": false
+          },
+          {
+            "id": "<id-52>",
+            "model": "gpt-5.6-terra",
+            "upgrade": "<text:13>",
+            "upgradeInfo": {
+              "model": "gpt-6.1-terra",
+              "upgradeCopy": null,
+              "modelLink": null,
+              "migrationMarkdown": "<text:98>",
+              "retirementAt": 1798056000
+            },
+            "availabilityNux": null,
+            "displayName": "<text:13>",
+            "description": "<text:41>",
+            "modelSpecialty": null,
+            "hidden": false,
+            "supportedReasoningEfforts": [
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:37>"
+              },
+              {
+                "reasoningEffort": "<text:6>",
+                "description": "<text:53>"
+              },
+              {
+                "reasoningEffort": "<text:4>",
+                "description": "<text:44>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:47>"
+              },
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:48>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:48>"
+              }
+            ],
+            "defaultReasoningEffort": "<text:6>",
+            "inputModalities": ["<text:4>", "<text:5>"],
+            "supportsPersonality": false,
+            "multiAgentVersion": "<text:2>",
+            "additionalSpeedTiers": ["<text:4>"],
+            "serviceTiers": [
+              {
+                "id": "<id-44>",
+                "name": "<text:4>",
+                "description": "<text:27>"
+              }
+            ],
+            "defaultServiceTier": null,
+            "availableAccessPrograms": {
+              "cyber": ["<text:8>"]
+            },
+            "isDefault": false
+          },
+          {
+            "id": "<id-53>",
+            "model": "gpt-5.6-luna",
+            "upgrade": null,
+            "upgradeInfo": null,
+            "availabilityNux": null,
+            "displayName": "<text:12>",
+            "description": "<text:36>",
+            "modelSpecialty": null,
+            "hidden": false,
+            "supportedReasoningEfforts": [
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:37>"
+              },
+              {
+                "reasoningEffort": "<text:6>",
+                "description": "<text:53>"
+              },
+              {
+                "reasoningEffort": "<text:4>",
+                "description": "<text:44>"
+              },
+              {
+                "reasoningEffort": "<text:5>",
+                "description": "<text:47>"
+              },
+              {
+                "reasoningEffort": "<text:3>",
+                "description": "<text:48>"
+              }
+            ],
+            "defaultReasoningEffort": "<text:6>",
+            "inputModalities": ["<text:4>", "<text:5>"],
+            "supportsPersonality": false,
+            "multiAgentVersion": "<text:2>",
+            "additionalSpeedTiers": ["<text:4>"],
+            "serviceTiers": [
+              {
+                "id": "<id-44>",
+                "name": "<text:4>",
+                "description": "<text:27>"
+              }
+            ],
+            "defaultServiceTier": null,
+            "availableAccessPrograms": {
+              "cyber": ["<text:8>"]
+            },
+            "isDefault": false
+          }
+        ],
+        "nextCursor": null
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 3,
+      "method": "thread/resume",
+      "params": {
+        "threadId": "<id-1>",
+        "excludeTurns": true,
+        "cwd": "<text:78>",
+        "sandbox": "<text:9>",
+        "approvalPolicy": "<text:9>"
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-1>",
+        "status": {
+          "type": "idle"
+        }
+      },
+      "emittedAtMs": 1795649360962
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 3,
+      "result": {
+        "thread": {
+          "id": "<id-1>",
+          "environments": [
+            {
+              "environmentId": "<id-2>",
+              "cwd": "<text:78>",
+              "runtimeWorkspaceRoots": ["<text:78>"]
+            }
+          ],
+          "extra": null,
+          "sessionId": "<id-1>",
+          "forkedFromId": null,
+          "parentThreadId": null,
+          "preview": "<text:71>",
+          "ephemeral": false,
+          "section": null,
+          "sectionEnteredAt": null,
+          "projectId": null,
+          "historyMode": "paginated",
+          "modelProvider": "<text:6>",
+          "model": "gpt-6.1-sol",
+          "reasoningEffort": "<text:6>",
+          "createdAt": 1795649303,
+          "updatedAt": 1795649359,
+          "recencyAt": 1795649358,
+          "status": {
+            "type": "idle"
+          },
+          "path": "<text-with-ids:112>",
+          "cwd": "<text:78>",
+          "cliVersion": "<text:7>",
+          "originator": "<text:24>",
+          "source": "vscode",
+          "canAcceptDirectInput": true,
+          "threadSource": null,
+          "agentNickname": null,
+          "agentRole": null,
+          "gitInfo": null,
+          "name": null,
+          "daybreakEnabled": null,
+          "turns": []
+        },
+        "model": "gpt-6.1-sol",
+        "modelProvider": "<text:6>",
+        "serviceTier": null,
+        "disabledPluginIds": [],
+        "cwd": "<text:78>",
+        "runtimeWorkspaceRoots": ["<text:78>"],
+        "instructionSources": [],
+        "approvalPolicy": "<text:9>",
+        "approvalsReviewer": "<text:4>",
+        "sandbox": {
+          "type": "readOnly",
+          "networkAccess": false
+        },
+        "activePermissionProfile": null,
+        "reasoningEffort": "<text:6>",
+        "collaborationMode": {
+          "mode": "<text:7>",
+          "settings": {
+            "model": "gpt-6.1-sol",
+            "reasoning_effort": "<text:6>",
+            "developer_instructions": null
+          }
+        },
+        "multiAgentMode": "<text:19>",
+        "initialTurnsPage": null,
+        "turnsBackwardsCursor": "<text-with-ids:126>",
+        "itemsBackwardsCursor": "<text-with-ids:144>"
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 4,
+      "method": "turn/start",
+      "params": {
+        "threadId": "<id-1>",
+        "input": [
+          {
+            "type": "text",
+            "text": "<text:53>",
+            "text_elements": []
+          }
+        ],
+        "model": "gpt-6.2-sol"
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/tokenUsage/updated",
+      "params": {
+        "threadId": "<id-1>",
+        "turnId": "<id-12>",
+        "tokenUsage": {
+          "total": {
+            "totalTokens": 47139,
+            "inputTokens": 47094,
+            "cachedInputTokens": 37504,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 45,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 9652,
+            "inputTokens": 9642,
+            "cachedInputTokens": 7552,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 10,
+            "reasoningOutputTokens": 0
+          },
+          "modelContextWindow": 475000
+        }
+      },
+      "emittedAtMs": 1795649360963
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 4,
+      "result": {
+        "turn": {
+          "id": "<id-30>",
+          "rootTurnId": "<id-30>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": null,
+          "completedAt": null,
+          "durationMs": null
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-1>",
+        "status": {
+          "type": "active",
+          "activeFlags": []
+        }
+      },
+      "emittedAtMs": 1795649360967
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/started",
+      "params": {
+        "threadId": "<id-1>",
+        "turn": {
+          "id": "<id-30>",
+          "rootTurnId": "<id-30>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": 1795649360,
+          "completedAt": null,
+          "durationMs": null
+        }
+      },
+      "emittedAtMs": 1795649360967
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "userMessage",
+          "id": "<id-40>",
+          "clientId": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "<text:53>",
+              "text_elements": []
+            }
+          ],
+          "startedAtMs": 1795649362902,
+          "completedAtMs": null
+        },
+        "threadId": "<id-1>",
+        "turnId": "<id-30>",
+        "startedAtMs": 1795649362902
+      },
+      "emittedAtMs": 1795649362902
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "userMessage",
+          "id": "<id-40>",
+          "clientId": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "<text:53>",
+              "text_elements": []
+            }
+          ],
+          "startedAtMs": 1795649362902,
+          "completedAtMs": 1795649362902
+        },
+        "threadId": "<id-1>",
+        "turnId": "<id-30>",
+        "completedAtMs": 1795649362902
+      },
+      "emittedAtMs": 1795649362904
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "agentMessage",
+          "id": "<id-41>",
+          "text": "<text:0>",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1795649363972,
+          "completedAtMs": null
+        },
+        "threadId": "<id-1>",
+        "turnId": "<id-30>",
+        "startedAtMs": 1795649363972
+      },
+      "emittedAtMs": 1795649363972
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "agentMessage",
+          "id": "<id-41>",
+          "text": "<text:13>",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1795649363972,
+          "completedAtMs": 1795649364080
+        },
+        "threadId": "<id-1>",
+        "turnId": "<id-30>",
+        "completedAtMs": 1795649364080
+      },
+      "emittedAtMs": 1795649364083
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/tokenUsage/updated",
+      "params": {
+        "threadId": "<id-1>",
+        "turnId": "<id-30>",
+        "tokenUsage": {
+          "total": {
+            "totalTokens": 63279,
+            "inputTokens": 63224,
+            "cachedInputTokens": 37504,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 55,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 16140,
+            "inputTokens": 16130,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 10,
+            "reasoningOutputTokens": 0
+          },
+          "modelContextWindow": 475000
+        }
+      },
+      "emittedAtMs": 1795649364086
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-1>",
+        "status": {
+          "type": "idle"
+        }
+      },
+      "emittedAtMs": 1795649364091
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/completed",
+      "params": {
+        "threadId": "<id-1>",
+        "turn": {
+          "id": "<id-30>",
+          "rootTurnId": "<id-30>",
+          "items": [
+            {
+              "type": "agentMessage",
+              "id": "<id-41>",
+              "text": "<text:13>",
+              "phase": "final_answer",
+              "memoryCitation": null,
+              "delivery": null,
+              "questions": null,
+              "startedAtMs": 1795649363972,
+              "completedAtMs": 1795649364080
+            }
+          ],
+          "itemsView": "<text:7>",
+          "status": "completed",
+          "error": null,
+          "startedAt": 1795649360,
+          "completedAt": 1795649364,
+          "durationMs": 3121
+        }
+      },
+      "emittedAtMs": 1795649364091
+    }
+  }
+]

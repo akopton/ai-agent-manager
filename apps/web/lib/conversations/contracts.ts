@@ -15,6 +15,8 @@ import {
   conversationSchema,
   conversationTurnStatusSchema,
   createConversationInputSchema,
+  nativeSessionSettingsInputSchema,
+  nativeSessionViewSchema,
   requestTaskProposalsInputSchema,
   retryConversationTurnInputSchema,
   retryTaskProposalGenerationInputSchema,
@@ -121,6 +123,11 @@ export const conversationTurnViewSchema = z.object({
       notesExcluded: z.number().int(),
     })
     .nullable(),
+  /** C5.2e: the native session generation this turn created or resumed; `null` when fresh. */
+  nativeSession: z
+    .object({ generation: z.number().int(), mode: z.enum(['create', 'resume']) })
+    .nullable()
+    .optional(),
   createdAt: z.number().int(),
   startedAt: z.number().int().nullable(),
   endedAt: z.number().int().nullable(),
@@ -286,6 +293,15 @@ export const projectSourceAccessResponseSchema = z.object({
   sourceAccess: projectSourceAccessViewSchema,
 });
 
+// ---------------------------------------------------------------------------------------------
+// C5.2e — Claude native-session pilot
+// ---------------------------------------------------------------------------------------------
+
+/** `PUT …/conversations/:conversationId/native-session`: enable (with disclosure) or disable. */
+export const nativeSessionSettingsRequestSchema = nativeSessionSettingsInputSchema;
+
+export const nativeSessionResponseSchema = z.object({ nativeSession: nativeSessionViewSchema });
+
 export const conversationDetailResponseSchema = z.object({
   conversation: conversationSchema,
   messages: z.array(conversationMessageSchema),
@@ -294,6 +310,8 @@ export const conversationDetailResponseSchema = z.object({
   generations: z.array(taskProposalGenerationViewSchema),
   proposals: z.array(taskProposalViewSchema),
   sourceAccess: projectSourceAccessViewSchema,
+  /** C5.2e: the Claude native-session pilot state of this conversation. */
+  nativeSession: nativeSessionViewSchema,
 });
 
 export const conversationMessageResponseSchema = z.object({

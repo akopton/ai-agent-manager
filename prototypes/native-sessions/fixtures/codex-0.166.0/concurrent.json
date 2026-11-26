@@ -1,0 +1,1265 @@
+[
+  {
+    "direction": "out",
+    "message": {
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "clientInfo": {
+          "name": "<text:24>",
+          "version": "<text:5>"
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 1,
+      "result": {
+        "userAgent": "<text:94>",
+        "codexHome": "<text:21>",
+        "platformFamily": "<text:4>",
+        "platformOs": "<text:5>"
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 2,
+      "method": "thread/start",
+      "params": {
+        "cwd": "<text:80>",
+        "sandbox": "<text:9>",
+        "approvalPolicy": "<text:9>"
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 3,
+      "method": "thread/start",
+      "params": {
+        "cwd": "<text:80>",
+        "sandbox": "<text:9>",
+        "approvalPolicy": "<text:9>"
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 2,
+      "result": {
+        "thread": {
+          "id": "<id-15>",
+          "environments": [
+            {
+              "environmentId": "<id-2>",
+              "cwd": "<text:80>",
+              "runtimeWorkspaceRoots": ["<text:80>"]
+            }
+          ],
+          "extra": null,
+          "sessionId": "<id-15>",
+          "forkedFromId": null,
+          "parentThreadId": null,
+          "preview": "<text:0>",
+          "ephemeral": false,
+          "section": null,
+          "sectionEnteredAt": null,
+          "projectId": null,
+          "historyMode": "paginated",
+          "modelProvider": "<text:6>",
+          "model": "gpt-6.1-sol",
+          "reasoningEffort": "<text:6>",
+          "createdAt": 1795649365,
+          "updatedAt": 1795649365,
+          "recencyAt": 1795649365,
+          "status": {
+            "type": "idle"
+          },
+          "path": "<text-with-ids:112>",
+          "cwd": "<text:80>",
+          "cliVersion": "<text:7>",
+          "originator": "<text:24>",
+          "source": "vscode",
+          "canAcceptDirectInput": true,
+          "threadSource": null,
+          "agentNickname": null,
+          "agentRole": null,
+          "gitInfo": null,
+          "name": null,
+          "daybreakEnabled": null,
+          "turns": []
+        },
+        "model": "gpt-6.1-sol",
+        "modelProvider": "<text:6>",
+        "serviceTier": null,
+        "disabledPluginIds": [],
+        "cwd": "<text:80>",
+        "runtimeWorkspaceRoots": ["<text:80>"],
+        "instructionSources": [],
+        "approvalPolicy": "<text:9>",
+        "approvalsReviewer": "<text:4>",
+        "sandbox": {
+          "type": "readOnly",
+          "networkAccess": false
+        },
+        "activePermissionProfile": null,
+        "reasoningEffort": "<text:6>",
+        "multiAgentMode": "<text:19>"
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/started",
+      "params": {
+        "thread": {
+          "id": "<id-15>",
+          "environments": [
+            {
+              "environmentId": "<id-2>",
+              "cwd": "<text:80>",
+              "runtimeWorkspaceRoots": ["<text:80>"]
+            }
+          ],
+          "extra": null,
+          "sessionId": "<id-15>",
+          "forkedFromId": null,
+          "parentThreadId": null,
+          "preview": "<text:0>",
+          "ephemeral": false,
+          "section": null,
+          "sectionEnteredAt": null,
+          "projectId": null,
+          "historyMode": "paginated",
+          "modelProvider": "<text:6>",
+          "model": "gpt-6.1-sol",
+          "reasoningEffort": "<text:6>",
+          "createdAt": 1795649365,
+          "updatedAt": 1795649365,
+          "recencyAt": 1795649365,
+          "status": {
+            "type": "idle"
+          },
+          "path": "<text-with-ids:112>",
+          "cwd": "<text:80>",
+          "cliVersion": "<text:7>",
+          "originator": "<text:24>",
+          "source": "vscode",
+          "canAcceptDirectInput": true,
+          "threadSource": null,
+          "agentNickname": null,
+          "agentRole": null,
+          "gitInfo": null,
+          "name": null,
+          "daybreakEnabled": null,
+          "turns": []
+        }
+      },
+      "emittedAtMs": 1795649365076
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 3,
+      "result": {
+        "thread": {
+          "id": "<id-16>",
+          "environments": [
+            {
+              "environmentId": "<id-2>",
+              "cwd": "<text:80>",
+              "runtimeWorkspaceRoots": ["<text:80>"]
+            }
+          ],
+          "extra": null,
+          "sessionId": "<id-16>",
+          "forkedFromId": null,
+          "parentThreadId": null,
+          "preview": "<text:0>",
+          "ephemeral": false,
+          "section": null,
+          "sectionEnteredAt": null,
+          "projectId": null,
+          "historyMode": "paginated",
+          "modelProvider": "<text:6>",
+          "model": "gpt-6.1-sol",
+          "reasoningEffort": "<text:6>",
+          "createdAt": 1795649365,
+          "updatedAt": 1795649365,
+          "recencyAt": 1795649365,
+          "status": {
+            "type": "idle"
+          },
+          "path": "<text-with-ids:112>",
+          "cwd": "<text:80>",
+          "cliVersion": "<text:7>",
+          "originator": "<text:24>",
+          "source": "vscode",
+          "canAcceptDirectInput": true,
+          "threadSource": null,
+          "agentNickname": null,
+          "agentRole": null,
+          "gitInfo": null,
+          "name": null,
+          "daybreakEnabled": null,
+          "turns": []
+        },
+        "model": "gpt-6.1-sol",
+        "modelProvider": "<text:6>",
+        "serviceTier": null,
+        "disabledPluginIds": [],
+        "cwd": "<text:80>",
+        "runtimeWorkspaceRoots": ["<text:80>"],
+        "instructionSources": [],
+        "approvalPolicy": "<text:9>",
+        "approvalsReviewer": "<text:4>",
+        "sandbox": {
+          "type": "readOnly",
+          "networkAccess": false
+        },
+        "activePermissionProfile": null,
+        "reasoningEffort": "<text:6>",
+        "multiAgentMode": "<text:19>"
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 4,
+      "method": "turn/start",
+      "params": {
+        "threadId": "<id-15>",
+        "input": [
+          {
+            "type": "text",
+            "text": "<text:61>",
+            "text_elements": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 5,
+      "method": "turn/start",
+      "params": {
+        "threadId": "<id-16>",
+        "input": [
+          {
+            "type": "text",
+            "text": "<text:60>",
+            "text_elements": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/started",
+      "params": {
+        "thread": {
+          "id": "<id-16>",
+          "environments": [
+            {
+              "environmentId": "<id-2>",
+              "cwd": "<text:80>",
+              "runtimeWorkspaceRoots": ["<text:80>"]
+            }
+          ],
+          "extra": null,
+          "sessionId": "<id-16>",
+          "forkedFromId": null,
+          "parentThreadId": null,
+          "preview": "<text:0>",
+          "ephemeral": false,
+          "section": null,
+          "sectionEnteredAt": null,
+          "projectId": null,
+          "historyMode": "paginated",
+          "modelProvider": "<text:6>",
+          "model": "gpt-6.1-sol",
+          "reasoningEffort": "<text:6>",
+          "createdAt": 1795649365,
+          "updatedAt": 1795649365,
+          "recencyAt": 1795649365,
+          "status": {
+            "type": "idle"
+          },
+          "path": "<text-with-ids:112>",
+          "cwd": "<text:80>",
+          "cliVersion": "<text:7>",
+          "originator": "<text:24>",
+          "source": "vscode",
+          "canAcceptDirectInput": true,
+          "threadSource": null,
+          "agentNickname": null,
+          "agentRole": null,
+          "gitInfo": null,
+          "name": null,
+          "daybreakEnabled": null,
+          "turns": []
+        }
+      },
+      "emittedAtMs": 1795649365129
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 4,
+      "result": {
+        "turn": {
+          "id": "<id-17>",
+          "rootTurnId": "<id-17>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": null,
+          "completedAt": null,
+          "durationMs": null
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 5,
+      "result": {
+        "turn": {
+          "id": "<id-18>",
+          "rootTurnId": "<id-18>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": null,
+          "completedAt": null,
+          "durationMs": null
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-16>",
+        "status": {
+          "type": "active",
+          "activeFlags": []
+        }
+      },
+      "emittedAtMs": 1795649365136
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/started",
+      "params": {
+        "threadId": "<id-16>",
+        "turn": {
+          "id": "<id-18>",
+          "rootTurnId": "<id-18>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": 1795649365,
+          "completedAt": null,
+          "durationMs": null
+        }
+      },
+      "emittedAtMs": 1795649365136
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-15>",
+        "status": {
+          "type": "active",
+          "activeFlags": []
+        }
+      },
+      "emittedAtMs": 1795649365137
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/started",
+      "params": {
+        "threadId": "<id-15>",
+        "turn": {
+          "id": "<id-17>",
+          "rootTurnId": "<id-17>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": 1795649365,
+          "completedAt": null,
+          "durationMs": null
+        }
+      },
+      "emittedAtMs": 1795649365137
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "userMessage",
+          "id": "<id-19>",
+          "clientId": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "<text:61>",
+              "text_elements": []
+            }
+          ],
+          "startedAtMs": 1795649367109,
+          "completedAtMs": null
+        },
+        "threadId": "<id-15>",
+        "turnId": "<id-17>",
+        "startedAtMs": 1795649367109
+      },
+      "emittedAtMs": 1795649367109
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "userMessage",
+          "id": "<id-19>",
+          "clientId": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "<text:61>",
+              "text_elements": []
+            }
+          ],
+          "startedAtMs": 1795649367109,
+          "completedAtMs": 1795649367109
+        },
+        "threadId": "<id-15>",
+        "turnId": "<id-17>",
+        "completedAtMs": 1795649367109
+      },
+      "emittedAtMs": 1795649367112
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "userMessage",
+          "id": "<id-20>",
+          "clientId": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "<text:60>",
+              "text_elements": []
+            }
+          ],
+          "startedAtMs": 1795649367323,
+          "completedAtMs": null
+        },
+        "threadId": "<id-16>",
+        "turnId": "<id-18>",
+        "startedAtMs": 1795649367323
+      },
+      "emittedAtMs": 1795649367323
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "userMessage",
+          "id": "<id-20>",
+          "clientId": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "<text:60>",
+              "text_elements": []
+            }
+          ],
+          "startedAtMs": 1795649367323,
+          "completedAtMs": 1795649367323
+        },
+        "threadId": "<id-16>",
+        "turnId": "<id-18>",
+        "completedAtMs": 1795649367323
+      },
+      "emittedAtMs": 1795649367325
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "agentMessage",
+          "id": "<id-21>",
+          "text": "<text:0>",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1795649368104,
+          "completedAtMs": null
+        },
+        "threadId": "<id-15>",
+        "turnId": "<id-17>",
+        "startedAtMs": 1795649368104
+      },
+      "emittedAtMs": 1795649368104
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "agentMessage",
+          "id": "<id-21>",
+          "text": "<text:2>",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1795649368104,
+          "completedAtMs": 1795649368143
+        },
+        "threadId": "<id-15>",
+        "turnId": "<id-17>",
+        "completedAtMs": 1795649368143
+      },
+      "emittedAtMs": 1795649368145
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/tokenUsage/updated",
+      "params": {
+        "threadId": "<id-15>",
+        "turnId": "<id-17>",
+        "tokenUsage": {
+          "total": {
+            "totalTokens": 9311,
+            "inputTokens": 9306,
+            "cachedInputTokens": 2432,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 5,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 9311,
+            "inputTokens": 9306,
+            "cachedInputTokens": 2432,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 5,
+            "reasoningOutputTokens": 0
+          },
+          "modelContextWindow": 475000
+        }
+      },
+      "emittedAtMs": 1795649368154
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-15>",
+        "status": {
+          "type": "idle"
+        }
+      },
+      "emittedAtMs": 1795649368159
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/completed",
+      "params": {
+        "threadId": "<id-15>",
+        "turn": {
+          "id": "<id-17>",
+          "rootTurnId": "<id-17>",
+          "items": [
+            {
+              "type": "agentMessage",
+              "id": "<id-21>",
+              "text": "<text:2>",
+              "phase": "final_answer",
+              "memoryCitation": null,
+              "delivery": null,
+              "questions": null,
+              "startedAtMs": 1795649368104,
+              "completedAtMs": 1795649368143
+            }
+          ],
+          "itemsView": "<text:7>",
+          "status": "completed",
+          "error": null,
+          "startedAt": 1795649365,
+          "completedAt": 1795649368,
+          "durationMs": 3023
+        }
+      },
+      "emittedAtMs": 1795649368159
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "agentMessage",
+          "id": "<id-22>",
+          "text": "<text:0>",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1795649368600,
+          "completedAtMs": null
+        },
+        "threadId": "<id-16>",
+        "turnId": "<id-18>",
+        "startedAtMs": 1795649368600
+      },
+      "emittedAtMs": 1795649368600
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "agentMessage",
+          "id": "<id-22>",
+          "text": "<text:2>",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1795649368600,
+          "completedAtMs": 1795649368608
+        },
+        "threadId": "<id-16>",
+        "turnId": "<id-18>",
+        "completedAtMs": 1795649368608
+      },
+      "emittedAtMs": 1795649368611
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/tokenUsage/updated",
+      "params": {
+        "threadId": "<id-16>",
+        "turnId": "<id-18>",
+        "tokenUsage": {
+          "total": {
+            "totalTokens": 9308,
+            "inputTokens": 9303,
+            "cachedInputTokens": 7552,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 5,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 9308,
+            "inputTokens": 9303,
+            "cachedInputTokens": 7552,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 5,
+            "reasoningOutputTokens": 0
+          },
+          "modelContextWindow": 475000
+        }
+      },
+      "emittedAtMs": 1795649368616
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-16>",
+        "status": {
+          "type": "idle"
+        }
+      },
+      "emittedAtMs": 1795649368620
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/completed",
+      "params": {
+        "threadId": "<id-16>",
+        "turn": {
+          "id": "<id-18>",
+          "rootTurnId": "<id-18>",
+          "items": [
+            {
+              "type": "agentMessage",
+              "id": "<id-22>",
+              "text": "<text:2>",
+              "phase": "final_answer",
+              "memoryCitation": null,
+              "delivery": null,
+              "questions": null,
+              "startedAtMs": 1795649368600,
+              "completedAtMs": 1795649368608
+            }
+          ],
+          "itemsView": "<text:7>",
+          "status": "completed",
+          "error": null,
+          "startedAt": 1795649365,
+          "completedAt": 1795649368,
+          "durationMs": 3484
+        }
+      },
+      "emittedAtMs": 1795649368620
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 6,
+      "method": "turn/start",
+      "params": {
+        "threadId": "<id-15>",
+        "input": [
+          {
+            "type": "text",
+            "text": "<text:40>",
+            "text_elements": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "direction": "out",
+    "message": {
+      "id": 7,
+      "method": "turn/start",
+      "params": {
+        "threadId": "<id-16>",
+        "input": [
+          {
+            "type": "text",
+            "text": "<text:40>",
+            "text_elements": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 6,
+      "result": {
+        "turn": {
+          "id": "<id-23>",
+          "rootTurnId": "<id-23>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": null,
+          "completedAt": null,
+          "durationMs": null
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "id": 7,
+      "result": {
+        "turn": {
+          "id": "<id-24>",
+          "rootTurnId": "<id-24>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": null,
+          "completedAt": null,
+          "durationMs": null
+        }
+      }
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-16>",
+        "status": {
+          "type": "active",
+          "activeFlags": []
+        }
+      },
+      "emittedAtMs": 1795649369130
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/started",
+      "params": {
+        "threadId": "<id-16>",
+        "turn": {
+          "id": "<id-24>",
+          "rootTurnId": "<id-24>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": 1795649369,
+          "completedAt": null,
+          "durationMs": null
+        }
+      },
+      "emittedAtMs": 1795649369130
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-15>",
+        "status": {
+          "type": "active",
+          "activeFlags": []
+        }
+      },
+      "emittedAtMs": 1795649369131
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/started",
+      "params": {
+        "threadId": "<id-15>",
+        "turn": {
+          "id": "<id-23>",
+          "rootTurnId": "<id-23>",
+          "items": [],
+          "itemsView": "<text:9>",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": 1795649369,
+          "completedAt": null,
+          "durationMs": null
+        }
+      },
+      "emittedAtMs": 1795649369131
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "userMessage",
+          "id": "<id-25>",
+          "clientId": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "<text:40>",
+              "text_elements": []
+            }
+          ],
+          "startedAtMs": 1795649369134,
+          "completedAtMs": null
+        },
+        "threadId": "<id-16>",
+        "turnId": "<id-24>",
+        "startedAtMs": 1795649369134
+      },
+      "emittedAtMs": 1795649369134
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "userMessage",
+          "id": "<id-26>",
+          "clientId": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "<text:40>",
+              "text_elements": []
+            }
+          ],
+          "startedAtMs": 1795649369134,
+          "completedAtMs": null
+        },
+        "threadId": "<id-15>",
+        "turnId": "<id-23>",
+        "startedAtMs": 1795649369134
+      },
+      "emittedAtMs": 1795649369134
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "userMessage",
+          "id": "<id-26>",
+          "clientId": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "<text:40>",
+              "text_elements": []
+            }
+          ],
+          "startedAtMs": 1795649369134,
+          "completedAtMs": 1795649369134
+        },
+        "threadId": "<id-15>",
+        "turnId": "<id-23>",
+        "completedAtMs": 1795649369134
+      },
+      "emittedAtMs": 1795649369135
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "userMessage",
+          "id": "<id-25>",
+          "clientId": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "<text:40>",
+              "text_elements": []
+            }
+          ],
+          "startedAtMs": 1795649369134,
+          "completedAtMs": 1795649369134
+        },
+        "threadId": "<id-16>",
+        "turnId": "<id-24>",
+        "completedAtMs": 1795649369134
+      },
+      "emittedAtMs": 1795649369136
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "agentMessage",
+          "id": "<id-27>",
+          "text": "<text:0>",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1795649370105,
+          "completedAtMs": null
+        },
+        "threadId": "<id-15>",
+        "turnId": "<id-23>",
+        "startedAtMs": 1795649370105
+      },
+      "emittedAtMs": 1795649370105
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "agentMessage",
+          "id": "<id-27>",
+          "text": "<text:13>",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1795649370105,
+          "completedAtMs": 1795649370164
+        },
+        "threadId": "<id-15>",
+        "turnId": "<id-23>",
+        "completedAtMs": 1795649370164
+      },
+      "emittedAtMs": 1795649370166
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/tokenUsage/updated",
+      "params": {
+        "threadId": "<id-15>",
+        "turnId": "<id-23>",
+        "tokenUsage": {
+          "total": {
+            "totalTokens": 18649,
+            "inputTokens": 18633,
+            "cachedInputTokens": 11520,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 16,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 9338,
+            "inputTokens": 9327,
+            "cachedInputTokens": 9088,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 11,
+            "reasoningOutputTokens": 0
+          },
+          "modelContextWindow": 475000
+        }
+      },
+      "emittedAtMs": 1795649370175
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-15>",
+        "status": {
+          "type": "idle"
+        }
+      },
+      "emittedAtMs": 1795649370179
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/completed",
+      "params": {
+        "threadId": "<id-15>",
+        "turn": {
+          "id": "<id-23>",
+          "rootTurnId": "<id-23>",
+          "items": [
+            {
+              "type": "agentMessage",
+              "id": "<id-27>",
+              "text": "<text:13>",
+              "phase": "final_answer",
+              "memoryCitation": null,
+              "delivery": null,
+              "questions": null,
+              "startedAtMs": 1795649370105,
+              "completedAtMs": 1795649370164
+            }
+          ],
+          "itemsView": "<text:7>",
+          "status": "completed",
+          "error": null,
+          "startedAt": 1795649369,
+          "completedAt": 1795649370,
+          "durationMs": 1048
+        }
+      },
+      "emittedAtMs": 1795649370179
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "agentMessage",
+          "id": "<id-28>",
+          "text": "<text:0>",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1795649370519,
+          "completedAtMs": null
+        },
+        "threadId": "<id-16>",
+        "turnId": "<id-24>",
+        "startedAtMs": 1795649370519
+      },
+      "emittedAtMs": 1795649370519
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "agentMessage",
+          "id": "<id-28>",
+          "text": "<text:12>",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1795649370519,
+          "completedAtMs": 1795649370571
+        },
+        "threadId": "<id-16>",
+        "turnId": "<id-24>",
+        "completedAtMs": 1795649370571
+      },
+      "emittedAtMs": 1795649370574
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/tokenUsage/updated",
+      "params": {
+        "threadId": "<id-16>",
+        "turnId": "<id-24>",
+        "tokenUsage": {
+          "total": {
+            "totalTokens": 18641,
+            "inputTokens": 18627,
+            "cachedInputTokens": 16640,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 14,
+            "reasoningOutputTokens": 0
+          },
+          "last": {
+            "totalTokens": 9333,
+            "inputTokens": 9324,
+            "cachedInputTokens": 9088,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0
+          },
+          "modelContextWindow": 475000
+        }
+      },
+      "emittedAtMs": 1795649370578
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "thread/status/changed",
+      "params": {
+        "threadId": "<id-16>",
+        "status": {
+          "type": "idle"
+        }
+      },
+      "emittedAtMs": 1795649370582
+    }
+  },
+  {
+    "direction": "in",
+    "message": {
+      "method": "turn/completed",
+      "params": {
+        "threadId": "<id-16>",
+        "turn": {
+          "id": "<id-24>",
+          "rootTurnId": "<id-24>",
+          "items": [
+            {
+              "type": "agentMessage",
+              "id": "<id-28>",
+              "text": "<text:12>",
+              "phase": "final_answer",
+              "memoryCitation": null,
+              "delivery": null,
+              "questions": null,
+              "startedAtMs": 1795649370519,
+              "completedAtMs": 1795649370571
+            }
+          ],
+          "itemsView": "<text:7>",
+          "status": "completed",
+          "error": null,
+          "startedAt": 1795649369,
+          "completedAt": 1795649370,
+          "durationMs": 1451
+        }
+      },
+      "emittedAtMs": 1795649370582
+    }
+  }
+]

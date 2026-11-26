@@ -823,9 +823,64 @@ Production Chrome passed all 12 width/accent combinations, explicit Refresh, mis
 and conversation attempt access/header stability with intercepted usage and disposable metadata.
 The manual checklist in §13 remains open for live Settings comparisons and platform checks.
 
-## 14. C5.2d — Native-session and populated-context feasibility (next, not implemented)
+## 14. C5.2d — Native-session and populated-context feasibility (prototype delivered 2026-11-26)
 
 Evaluate provider-native session lifecycle, authenticated populated-session context measurements,
 Stop/Retry/restart semantics and source-sharing compatibility in disposable probes. Produce evidence
 and a bounded migration proposal before any production execution changes. Do not infer occupancy
 from accumulated token consumption or fresh-invocation request character budgets.
+
+Outcome: isolated harness, sanitized fixtures and findings in `prototypes/native-sessions/`
+(README is the report; never imported by production code). Live results on Codex 0.166.0 and
+Claude 2.1.317: both resume by explicit ID across processes and survive interrupt and manual
+compaction. Claude `get_context_usage` gives a turn-free, reported-or-estimated measurement under
+the restricted no-tool profile; Codex only provides `tokenUsage.last` after completed turns
+(`total` is cumulative). Codex App Server still runs built-in MCP resource tools with all tool
+features disabled, so its no-tool policy is not enforceable. Interrupts/crashes leave provider
+context ahead of the SQLite ledger. Recommendation: no production migration yet; a Claude-only
+opt-in pilot with session generations and reset rules (README §7–8); Codex stays fresh-invocation.
+
+## 15. C5.2e — Claude native sessions: opt-in production pilot (implemented 2026-11-26; operator acceptance pending)
+
+Scope:
+- An opt-in, Claude-only, Trusted Local pilot of native Claude Code sessions per conversation, with one conversation-level context indicator.
+- Codex conversations and the default fresh-invocation path are unchanged.
+- No new repository access, task execution or Git operations.
+- Contract: `ARCHITECTURE.md` §15.12. User-facing behaviour: `SPEC.md` §25.
+
+Implementation gate (2026-11-26, Claude Code 2.1.317, `prototypes/native-sessions/src/pilot-gate.ts`): passed.
+- `--tools ""` gives `init.tools: []` on both create and resume.
+- `get_context_usage` answers after `result` in the same process without `initialize`.
+- A pinned `--model` is accepted on resume.
+- An unknown `--resume` ID and a reused `--session-id` both fail closed.
+- Resume works from any cwd.
+- The only per-session file is `projects/<cwd-slug>/<id>.jsonl`, and exact-ID cleanup leaves nothing behind.
+
+Delivered:
+- Migration `0017_native_sessions`: additive. It adds the `conversation_native_sessions` table and two nullable opt-in columns on `conversations`. Rollback means turning the pilot flag off: the old code ignores the new table and columns.
+- Native launch profile and stream-json follow-up protocol.
+- Generation planning, confirmation, abandonment and restart reconciliation.
+- Invalidation on settings and source-access changes.
+- Scoped transcript cleanup.
+- The `PUT …/conversations/:id/native-session` opt-in route.
+- A settings card and the header indicator.
+- Tests: core, agents, gate, database, worker end-to-end with a stateful fake CLI, web API and rendering.
+
+Manual authenticated acceptance checklist (operator, disposable project, `AI_AGENT_MANAGER_NATIVE_SESSIONS_PILOT=1`):
+1. An existing conversation shows "Context: Unavailable" and the pilot card is Off. Nothing changes until you opt in.
+2. Opt in (checkbox and button). The header shows "new session on next reply" and no other setting changed.
+3. Send a codeword, then ask for it back. The header shows `Context N / 1M · x%`, and the diagnostics label the second attempt "native session 1 (resumed)".
+4. Stop a long reply. The header shows "session reset", and the card shows the transcript cleanup as deleted. Retry or the next message starts generation 2, seeded from the saved history, and the codeword is still recalled.
+5. Change the model. The next reply starts a new generation and passes the new `--model`.
+6. Project-Aware: allow source sharing, reply, then withdraw it. The session is reset and the next reply is refused until access is allowed again.
+7. Restart the worker during a reply. The turn is Interrupted and the next reply starts a new generation (`ambiguous_turn`).
+8. Turn the pilot off for the conversation. The transcript is deleted and replies use fresh invocations again.
+9. Check that `~/.claude/projects` has no folders for `conversation-scratch-native-*` generations that were reset.
+10. A Codex conversation shows Unavailable and cannot opt in.
+
+Remaining limitations:
+- Automatic compaction is not exercised live; only its observation is handled.
+- Capabilities stay unverified, so Strict mode still refuses.
+- Provider-side retention cannot be verified.
+- Conversation deletion does not exist.
+- Codex remains blocked: it needs a supported no-tool or dynamic-tools-only thread mode.

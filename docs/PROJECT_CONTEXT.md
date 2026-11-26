@@ -101,6 +101,8 @@ At the point of writing this snapshot:
 - M1-04B.1/1a (real-CLI verification plan, offline `replay`, `prepare --parent`) are complete. **SEC-02 (2026-11-04):** the personal-use MVP will execute in Trusted Local Mode (contracts, gate and launch boundary implemented as SEC-02a–c; the read-only Git integrity check as SEC-02d, not yet wired into a run; smoke runs open). M1-04B.2 VM-based verification and the VM preparation are deferred, and agent execution stays disabled until SEC-02 stages a–e pass.
 - M1-04A (CLI compatibility and security test harness) adds `packages/cli-diagnostics`: disposable fixtures, fake-CLI compatibility checks, security probe scenarios with conservative verdict rules, and preparation of supervised real-CLI probes. No real CLI was run beyond `--version`/`--help`. No security control has been verified; the shipped profiles and the gate are unchanged.
 
+**Update 2026-11-26 (C5.2e):** Claude native-session pilot implemented behind `AI_AGENT_MANAGER_NATIVE_SESSIONS_PILOT=1` plus a per-conversation opt-in (`ARCHITECTURE.md` §15.12). The live gate and an authenticated end-to-end check passed on Claude Code 2.1.317. Codex native sessions remain blocked by the unenforceable no-tool policy. Migration 0017 must be applied (`pnpm dev` does this, with a backup).
+
 This document is a **context snapshot**, not an authoritative record of future implementation progress. Update it when major decisions or verified milestones change; prefer Git history and tests for detailed evidence.
 
 ## 8. Working with coding agents

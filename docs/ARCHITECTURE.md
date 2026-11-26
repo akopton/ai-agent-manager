@@ -905,6 +905,7 @@ Limits remain per-file captures, macOS/Node.js 24, a compiled trusted helper, bo
 - A native session is bound to one conversation and one runtime. **Sessions are never transferred between Claude Code and Codex.**
 - Changing the runtime starts a new native session for the new runtime, seeded from assembled context (§15.4). Changing the model within a runtime either continues the session, if the CLI verifiably supports a per-turn model change, or starts a new one.
 - If a native session cannot be resumed (expired, missing, CLI upgraded), the turn falls back to a new session with assembled context and records this in the turn, rather than failing silently or replaying stale state.
+- *C5.2e:* implemented for Claude Code only, as an opt-in pilot; see §15.12. A failed resume resets the generation and the turn fails with a retryable message; the retry seeds a new session.
 
 ### 15.6 Turn lifecycle, streaming, cancellation and errors
 
@@ -1169,6 +1170,66 @@ UI pages:
 *C3 status (2026-11-07):* 1 — structured output: a prompt-level JSON contract validated in the worker; the CLIs' native schema options are known but unused.
 
 *C2 status (2026-11-07):* 1 — streaming format and effective-model metadata are known per CLI (above); session resume is not used. 2 — profiles defined and parse-checked, **not** adversarially verified. 3 — Claude: `--safe-mode`, `--restricted` and `--strict-mcp-config` skip CLAUDE.md, user/project settings, hooks, plugins and MCP (managed settings still apply); Codex: `--ignore-user-config` and `--ignore-rules`; both run in an empty scratch directory. 5 — decided: one conversation slot per CLI, separate from execution slots. 4, 6 and 7 remain open.
+
+### 15.12 Claude Code native-session pilot (C5.2e, 2026-11-26)
+
+Opt-in, Claude-only, Trusted Local only. The fresh-invocation pipeline (§15.6) stays the default and the fallback. Evidence: `prototypes/native-sessions/` (C5.2d report, `pilot-gate.ts`, `pilot-e2e.ts`).
+
+**Activation.** Both are required: the installation flag `AI_AGENT_MANAGER_NATIVE_SESSIONS_PILOT=1` (read separately by web and worker) and a per-conversation opt-in (`conversations.native_session_accepted_at` / `native_session_disclosure_version`, migration 0017; both `NULL` for every existing conversation). Opt-in names the current `nativeSessionDisclosure` version, is refused for Codex, while the pilot is off, and while a reply or proposal request is active, and changes no other setting. Codex never runs native sessions: the C5.2d prototype showed built-in MCP resource tools running with every tool feature disabled.
+
+**Launch profile.** `claude-conversation-native-session-no-tools` is `claude-conversation-no-tools` without `--no-session-persistence`. Exactly one of `--session-id <uuid>` (create) or `--resume <uuid>` (continue) is added, plus `--input-format stream-json`. A resume always passes the pinned `--model` (Claude keeps the last model of a session). Every other session option stays forbidden. It goes through the same conversation gate, issuance registry and launch boundary. The authorization records the native profile ID, so a fresh authorization cannot start a native launch and vice versa. Capabilities stay `unverified`; Strict Isolated still refuses all conversation turns.
+
+**Per-turn protocol.** One process per turn: stdin carries one stream-json user message and stays open. After the CLI's `result`, the supervisor writes one `get_context_usage` control request and closes stdin on its response, or 15 s later. The parser keeps only the numeric projection (`ClaudeContextUsage`). The `init` tool count must be `0`; otherwise, or if it is missing, the reply is discarded (`native_session_tool_policy`) and the generation is reset.
+
+**Generations** (`conversation_native_sessions`). There is one provider session per generation and at most one `active` generation per conversation. Provider session IDs are unique across all conversations and are never reused. They are never returned by the API, logged or written to turn messages; a resume-failure message is scrubbed.
+
+- **Binding:** runtime, requested model, language, context mode, CLI version, launch profile, policy version, AI Conversations disclosure version, and, for Project-Aware conversations, fingerprints of the source-sharing grant and the repository.
+- **Checkpoint:** `checkpoint_sequence` is the last confirmed message sequence the session holds.
+
+A generation is resumed only when the binding is identical and the checkpoint equals the sequence of the last completed history message before the new user message. Otherwise it is invalidated and a new generation is created.
+
+**Seeding and deltas.**
+- A new generation receives the complete fresh-invocation prompt: instructions, language, history within the budget, references and, for Project-Aware, repository context.
+- A resumed generation receives only a delta (`composeNativeSessionDelta`): a session note, this message's repository context (Project-Aware), references not sent earlier in the generation, and the new message.
+- File selection for Project-Aware turns always stays a stateless fresh invocation.
+
+**Lifecycle and recovery.**
+
+| Event | Effect |
+| --- | --- |
+| Completed turn | Reply stored in SQLite first. Then confirm: checkpoint = reply sequence, model pinned from `init` on the first reply, references recorded, measurement stored, in-flight cleared. |
+| Failure **before** spawn (consent, gate, source access) | In-flight cleared; generation kept, because the provider never saw the message. |
+| Operator Stop / streaming interrupted | `operator_stop`: the provider may keep a partial reply. |
+| Worker shutdown during a reply | `turn_interrupted` |
+| Provider/CLI failure after spawn | `turn_failed`; an unknown session gives `resume_failed`. |
+| Worker crash or restart with `launched_at` set | `ambiguous_turn` at reconcile; the provider may hold a completed reply the app never stored. Never resumed. |
+| Retry | Follows a failed, stopped or interrupted turn, so the generation is already reset and the retry seeds a new one. No duplicate provider history. |
+| Model, runtime, language or context-mode change | Invalidated in the same transaction as the settings update. |
+| CLI version or launch-policy change | Invalidated at the next plan (binding mismatch). |
+| Source-sharing grant, withdrawal or rebind | All Project-Aware generations of the project are invalidated in the same transaction; a binding mismatch is the backstop. |
+| Repository binding change | `repository_changed` at the next plan. |
+| Opt-out / pilot flag off / fresh turn of an opted-in conversation | `disabled` / `pilot_disabled` |
+| Conversation deletion | Not a product feature (conversations are never deleted). A future deletion must invalidate with cleanup first. |
+
+`inflight_turn_id` is persisted before the gate and `launched_at` right before spawn, so after any restart the worker can classify each in-flight generation conservatively.
+
+**Transcripts and cleanup.** Each generation runs in its own private, empty `<data root>/conversation-scratch/native/<generation id>`. Claude Code 2.1.317 writes exactly one file per session: `$CLAUDE_CONFIG_DIR|~/.claude/projects/<cwd with non-alphanumerics → '-'>/<session>.jsonl`. This was verified by filename scan; nothing is written to `~/.claude.json`.
+
+- **When the worker deletes:** an invalidated generation is cleaned up once nothing is in flight.
+- **What it deletes:** only the transcript at that exact path, a same-named folder if one exists, the project folder if it is then empty, and the session directory.
+- **Outcome recorded:** `removed`, `not_found` or `failed` with a message. A failure is retried once per worker start.
+- **What it never does:** list, read or delete other sessions.
+- **No guarantee of complete erasure:** provider-side retention, backups and other copies are outside what can be verified.
+
+Resume works from any cwd (verified), so the session ID itself is a capability.
+
+**Context measurement** (`ContextMeasurement` v1, core):
+- `usedTokens` = `get_context_usage.totalTokens`, and `limitTokens` = `maxTokens` (the effective limit Claude reports, never a catalog maximum).
+- The reserve is the `buffer` category, alongside the auto-compact threshold and compaction observations from `compact_boundary`.
+- Quality is `reported` when `totalTokens` equals the last request's input (uncached + cache creation + cache read), otherwise `estimated`.
+- A missing, malformed or inconsistent response gives `unavailable`.
+- The percentage is derived only from the same measurement, never from Claude's rounded `percentage`, and never from cumulative or per-turn usage.
+- The header shows one indicator. C5.2a per-invocation telemetry stays secondary diagnostics. Codex and non-native conversations show Unavailable.
 
 ## 16. Platform strategy
 

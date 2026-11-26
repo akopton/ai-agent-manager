@@ -13,7 +13,10 @@ import type { AgentEvent, AgentHandle, CliInstallation } from './contract.js';
 import {
   conversationInvocationShape,
   getConversationSecurityProfile,
+  getNativeSessionSecurityProfile,
+  nativeSessionInvocationShape,
 } from './conversation-profiles.js';
+import { claudeContextUsageRequestId } from './claude-adapter.js';
 import { redeemConversationAuthorization } from './conversation-issuance.js';
 import { fingerprintExecutable } from './discovery.js';
 import { digestEnvironment } from './environment.js';
@@ -41,7 +44,44 @@ export type ConversationTurnRequest = {
   modelId: string | null;
   /** Canonical, absolute scratch directory; the process `cwd`. */
   scratchDirectory: string;
+  /**
+   * C5.2e: run as a Claude Code native session — `create` a new session with this ID or
+   * `resume` it. Absent for the default fresh invocation. Resuming requires the pinned model.
+   */
+  nativeSession?: { mode: 'create' | 'resume'; sessionId: string };
 };
+
+export type ConversationLaunchVariant = 'fresh' | 'native_session';
+
+export const conversationLaunchVariant = (request: {
+  nativeSession?: unknown;
+}): ConversationLaunchVariant => (request.nativeSession === undefined ? 'fresh' : 'native_session');
+
+/** The conversation profile for a variant, or `undefined` when the runtime has none. */
+export const conversationProfileFor = (
+  runtime: CliInstallation['runtime'],
+  variant: ConversationLaunchVariant,
+) =>
+  variant === 'fresh'
+    ? getConversationSecurityProfile(runtime)
+    : getNativeSessionSecurityProfile(runtime);
+
+/**
+ * The stream-json stdin of a native-session turn: one user message. The `get_context_usage`
+ * control request follows only after the CLI's `result` event (see `startSupervisedRun`).
+ */
+export const nativeSessionStdin = (prompt: string): string =>
+  `${JSON.stringify({
+    type: 'user',
+    message: { role: 'user', content: [{ type: 'text', text: prompt }] },
+    parent_tool_use_id: null,
+  })}\n`;
+
+export const nativeSessionContextUsageRequest = `${JSON.stringify({
+  type: 'control_request',
+  request_id: claudeContextUsageRequestId,
+  request: { subtype: 'get_context_usage' },
+})}\n`;
 
 const requestSchema = z
   .object({
@@ -58,6 +98,10 @@ const requestSchema = z
         (value) => !value.includes('\0') && isAbsolute(value) && normalize(value) === value,
         'must be an absolute, normalized path',
       ),
+    nativeSession: z
+      .object({ mode: z.enum(['create', 'resume']), sessionId: z.uuid() })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -67,7 +111,8 @@ export type ConversationPreparationErrorCode =
   | 'model_selection_unsupported'
   | 'conversation_profile_unsupported'
   | 'unsafe_arguments'
-  | 'installation_mismatch';
+  | 'installation_mismatch'
+  | 'native_session_unsupported';
 
 /** A prepared conversation invocation. Not authorized and not executable by itself. */
 export type ConversationInvocationPlan = {
@@ -76,6 +121,7 @@ export type ConversationInvocationPlan = {
   args: readonly string[];
   profileArguments: readonly string[];
   launchProfileId: string;
+  variant: ConversationLaunchVariant;
   cwd: string;
   modelId: string | null;
   environmentNames: readonly string[];
@@ -90,9 +136,22 @@ export type ConversationPreparation =
 export const findRejectedConversationArguments = (
   runtime: CliInstallation['runtime'],
   args: readonly string[],
+  variant: ConversationLaunchVariant = 'fresh',
 ): string[] => {
   const problems = findUnsafeLaunchArguments(runtime, args);
-  const { forbiddenOptions } = conversationInvocationShape[runtime];
+  const forbiddenOptions =
+    variant === 'native_session' && runtime === 'claude'
+      ? nativeSessionInvocationShape.forbiddenOptions
+      : conversationInvocationShape[runtime].forbiddenOptions;
+  if (variant === 'native_session') {
+    // Exactly one session option, and it must be one of the two the native shape adds.
+    const sessionArguments = args.filter((argument) =>
+      (nativeSessionInvocationShape.sessionOptions as readonly string[]).includes(argument),
+    );
+    if (sessionArguments.length !== 1) {
+      problems.push('A native-session turn needs exactly one --session-id or --resume.');
+    }
+  }
   for (const argument of args) {
     const name = argument.startsWith('--') ? argument.split('=', 1)[0] : argument;
     if (name !== undefined && forbiddenOptions.includes(name)) {
@@ -125,8 +184,30 @@ export const prepareConversationTurn = (
   const valid = parsed.data;
   const runtime = installation.runtime;
   const adapter = getAgentAdapter(runtime);
-  const profile = getConversationSecurityProfile(runtime);
-  const shape = conversationInvocationShape[runtime];
+  const variant = conversationLaunchVariant(valid);
+  const profile = conversationProfileFor(runtime, variant);
+  if (profile === undefined) {
+    return {
+      ok: false,
+      code: 'native_session_unsupported',
+      message: `${runtime} has no native-session profile; its conversations use fresh invocations.`,
+    };
+  }
+  if (valid.nativeSession?.mode === 'resume' && valid.modelId === null) {
+    return {
+      ok: false,
+      code: 'native_session_unsupported',
+      message: 'Resuming a native session needs the model pinned when the session was created.',
+    };
+  }
+  const shape =
+    variant === 'native_session'
+      ? {
+          requiredOptions: nativeSessionInvocationShape.requiredOptions,
+          outputArguments: nativeSessionInvocationShape.outputArguments,
+          trailingArguments: [] as readonly string[],
+        }
+      : conversationInvocationShape[runtime];
   if (profile.runtime !== runtime || adapter.runtime !== runtime) {
     return {
       ok: false,
@@ -151,13 +232,17 @@ export const prepareConversationTurn = (
       message: `${runtime} ${installation.version} does not list --model; only the Default model can be used.`,
     };
   }
+  const session = valid.nativeSession;
   const args = [
     ...profile.launchArguments,
+    ...(session === undefined
+      ? []
+      : [session.mode === 'create' ? '--session-id' : '--resume', session.sessionId]),
     ...shape.outputArguments,
     ...(valid.modelId === null ? [] : ['--model', valid.modelId]),
     ...shape.trailingArguments,
   ];
-  const problems = findRejectedConversationArguments(runtime, args);
+  const problems = findRejectedConversationArguments(runtime, args, variant);
   if (problems.length > 0) {
     return { ok: false, code: 'unsafe_arguments', message: problems.join('; ') };
   }
@@ -170,6 +255,7 @@ export const prepareConversationTurn = (
       args: Object.freeze(args),
       profileArguments: Object.freeze([...profile.launchArguments]),
       launchProfileId: profile.id,
+      variant,
       cwd: valid.scratchDirectory,
       modelId: valid.modelId,
       environmentNames: Object.freeze(Object.keys(environment).sort()),
@@ -285,12 +371,15 @@ export const createConversationLauncher =
         `The authorization is for ${runtime} ${authorization.runtimeVersion}, but ${installation.version} is installed or unsupported.`,
       );
     }
-    const profile = getConversationSecurityProfile(runtime);
+    const profile = conversationProfileFor(runtime, conversationLaunchVariant(request));
     if (
+      profile === undefined ||
       authorization.launchProfileId !== profile.id ||
       !sameArguments(authorization.launchArguments, profile.launchArguments)
     ) {
-      return mismatch(`The authorization does not match conversation profile "${profile.id}".`);
+      return mismatch(
+        `The authorization does not match conversation profile "${profile?.id ?? 'none'}".`,
+      );
     }
     const assessments = securityControls.map((control) =>
       assessControl(profile, control, installation.version),
@@ -365,6 +454,7 @@ export const createConversationLauncher =
       return reject('executable_changed', 'The CLI executable changed after discovery.');
     }
 
+    const native = plan.variant === 'native_session';
     const handle = startSupervisedRun({
       adapter,
       runId: request.turnId,
@@ -372,7 +462,8 @@ export const createConversationLauncher =
       args: plan.args,
       cwd: plan.cwd,
       environment,
-      stdin: request.prompt,
+      stdin: native ? nativeSessionStdin(request.prompt) : request.prompt,
+      ...(native ? { followUpAfterResult: nativeSessionContextUsageRequest } : {}),
       explicitModel: plan.modelId !== null,
       captureTelemetry: true,
       timeoutMs: authorization.policy.timeoutMs,

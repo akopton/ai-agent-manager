@@ -1,4 +1,8 @@
-export { claudeAdapter } from './claude-adapter.js';
+export {
+  claudeAdapter,
+  claudeContextUsageRequestId,
+  projectClaudeContextUsage,
+} from './claude-adapter.js';
 export { codexAdapter } from './codex-adapter.js';
 export { maxPromptBytes } from './invocation.js';
 export {
@@ -50,12 +54,20 @@ export {
   conversationInvocationShape,
   conversationSecurityProfiles,
   getConversationSecurityProfile,
+  getNativeSessionSecurityProfile,
+  nativeSessionInvocationShape,
+  nativeSessionSecurityProfiles,
 } from './conversation-profiles.js';
 export {
+  conversationLaunchVariant,
+  conversationProfileFor,
   findRejectedConversationArguments,
+  nativeSessionContextUsageRequest,
+  nativeSessionStdin,
   prepareConversationTurn,
   startConversationTurn,
   type ConversationInvocationPlan,
+  type ConversationLaunchVariant,
   type ConversationLaunchRejectionCode,
   type ConversationPreparation,
   type ConversationPreparationErrorCode,
